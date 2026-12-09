@@ -1,0 +1,1515 @@
+
+/* =========================================
+   IDENTIDADE VISUAL - USINA ESTER
+========================================= */
+
+:root {
+    --brand: rgb(44, 55, 118);
+    --brand-dark: #202958;
+    --brand-deep: #151D42;
+    --brand-light: #45549A;
+
+    --gold: #E6C77D;
+    --gold-light: #FFE4A6;
+
+    --green: #638A48;
+
+    --ink: #172044;
+    --muted: #68718B;
+    --line: #E1E5EF;
+
+    --background: #F1F3F8;
+    --white: #FFFFFF;
+}
+
+
+/* =========================================
+   CONFIGURAÇÕES GERAIS
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--ink);
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 16px;
+}
+
+button,
+input,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+
+    transition:
+        background 0.2s,
+        transform 0.2s,
+        box-shadow 0.2s;
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #8294DF;
+    outline-offset: 3px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+
+/* =========================================
+   CABEÇALHO
+========================================= */
+
+.header {
+    background: var(--brand);
+    color: white;
+
+    padding: 20px 5%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    box-shadow: 0 4px 15px #17204420;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+
+/* LOGOTIPO */
+
+.logo {
+    display: block;
+
+    width: 125px;
+    height: 72px;
+
+    object-fit: contain;
+
+    background: transparent;
+    border: none;
+
+    flex-shrink: 0;
+}
+
+.brand-text span {
+    font-size: 11px;
+    letter-spacing: 3px;
+    opacity: 0.75;
+}
+
+.brand-text h2 {
+    margin: 4px 0;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+
+/* =========================================
+   BOTÕES
+========================================= */
+
+button {
+    border: none;
+    border-radius: 9px;
+
+    padding: 12px 18px;
+
+    font-weight: 600;
+
+    background: var(--brand);
+    color: white;
+}
+
+.outline {
+    background: transparent;
+    border: 1px solid #FFFFFF70;
+    color: white;
+}
+
+.outline:hover {
+    background: #FFFFFF15;
+}
+
+.light {
+    background: #EDF0F8;
+    color: var(--brand);
+}
+
+.light:hover:not(:disabled) {
+    background: #DFE5F5;
+}
+
+.danger:hover:not(:disabled) {
+    background: #FCE8E8;
+    color: #A52B2B;
+}
+
+
+/* =========================================
+   CONTEÚDO PRINCIPAL
+========================================= */
+
+main {
+    max-width: 1500px;
+    margin: auto;
+    padding: 30px 4%;
+}
+
+.intro {
+    margin-bottom: 24px;
+}
+
+.intro h1 {
+    font-size: 32px;
+    margin: 0;
+    font-weight: 700;
+}
+
+.intro p {
+    margin: 8px 0 0;
+    color: var(--muted);
+}
+
+
+/* =========================================
+   INDICADORES
+========================================= */
+
+.stats {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.stat {
+    padding: 20px 24px;
+
+    background: white;
+
+    border: 1px solid var(--line);
+    border-radius: 15px;
+
+    box-shadow: 0 5px 20px #17204408;
+}
+
+.stat span {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.stat strong {
+    display: block;
+
+    margin-top: 6px;
+
+    font-size: 34px;
+    color: var(--brand);
+}
+
+
+/* =========================================
+   LAYOUT DO SORTEIO
+========================================= */
+
+.layout {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 2.5fr)
+        minmax(270px, 1fr);
+
+    gap: 22px;
+}
+
+
+/* =========================================
+   PALCO PRINCIPAL
+========================================= */
+
+.stage {
+    position: relative;
+    isolation: isolate;
+
+    overflow: hidden;
+
+    min-height: 480px;
+
+    border: 2px solid transparent;
+    border-radius: 22px;
+
+    padding: 40px 25px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+
+    color: white;
+
+    background: radial-gradient(
+        ellipse at 50% 0%,
+        var(--brand-light),
+        var(--brand) 55%,
+        var(--brand-dark)
+    );
+
+    box-shadow: 0 10px 35px #2C377625;
+
+    transition:
+        border-color 1s,
+        box-shadow 1s;
+}
+
+
+/* =========================================
+   CONTEÚDO CENTRAL
+========================================= */
+
+.stage-content {
+    position: relative;
+
+    z-index: 5;
+
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.eyebrow {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #DCE2FF;
+
+    transition: color 0.8s;
+}
+
+.ticket {
+    font-size: 18px;
+    color: #DCE2FF;
+
+    margin: 28px 0 10px;
+    min-height: 25px;
+}
+
+.winner {
+    font-size: clamp(28px, 4vw, 60px);
+
+    font-weight: 800;
+    line-height: 1.15;
+
+    max-width: 85%;
+    min-height: 75px;
+
+    display: grid;
+    place-items: center;
+
+    overflow-wrap: anywhere;
+
+    text-shadow: 0 3px 15px #151D4270;
+}
+
+.winner-divider {
+    width: 35%;
+    height: 1px;
+
+    margin-top: 18px;
+
+    background: #FFFFFF35;
+
+    transition:
+        width 1.5s,
+        background 1s;
+}
+
+.hint {
+    font-size: 15px;
+    color: #DCE2FF;
+
+    margin: 20px 0 30px;
+}
+
+
+/* =========================================
+   BOTÃO DO SORTEIO
+========================================= */
+
+.draw {
+    background: white;
+    color: var(--brand);
+
+    padding: 17px 38px;
+
+    font-size: 19px;
+    border-radius: 10px;
+
+    box-shadow: 0 6px 25px #00000025;
+}
+
+.draw:hover:not(:disabled) {
+    background: #F4F6FF;
+    transform: scale(1.04);
+}
+
+.draw:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+
+/* =========================================
+   NASCER DO SOL
+========================================= */
+
+.sunlight {
+    position: absolute;
+    inset: 0;
+
+    z-index: -3;
+
+    opacity: 0;
+
+    pointer-events: none;
+
+    background: radial-gradient(
+        ellipse at 50% 110%,
+        #E6C77D95 0%,
+        #E6C77D35 30%,
+        transparent 65%
+    );
+
+    transition: opacity 2s ease;
+}
+
+.sun {
+    position: absolute;
+
+    z-index: -2;
+
+    width: 550px;
+    height: 550px;
+
+    bottom: -600px;
+    left: 50%;
+
+    border-radius: 50%;
+
+    transform: translateX(-50%);
+
+    opacity: 0;
+
+    pointer-events: none;
+
+    background: radial-gradient(
+        circle,
+        #FFEBC0 0%,
+        #E6C77D75 20%,
+        #E6C77D15 45%,
+        transparent 70%
+    );
+
+    transition:
+        bottom 2.5s ease,
+        opacity 2s ease;
+}
+
+
+/* =========================================
+   FEIXE DE LUZ
+========================================= */
+
+.light-sweep {
+    position: absolute;
+    inset: 0;
+
+    z-index: 3;
+
+    opacity: 0;
+
+    pointer-events: none;
+
+    background: linear-gradient(
+        110deg,
+        transparent 30%,
+        #FFFFFF15 48%,
+        #FFE4A635 50%,
+        #FFFFFF15 52%,
+        transparent 70%
+    );
+
+    transform: translateX(-120%);
+}
+
+
+/* =========================================
+   SOLO DO CANAVIAL
+========================================= */
+
+.ground {
+    position: absolute;
+
+    bottom: 0;
+    left: 0;
+
+    width: 100%;
+    height: 16px;
+
+    z-index: 0;
+
+    opacity: 0;
+
+    background: linear-gradient(
+        to top,
+        #263A25,
+        #61704470,
+        transparent
+    );
+
+    transition: opacity 1.5s;
+
+    pointer-events: none;
+}
+
+.stage.celebrating .ground,
+.stage.harvesting .ground {
+    opacity: 0.85;
+}
+
+
+/* =========================================
+   CANAVIAL
+========================================= */
+
+.cane-field {
+    position: absolute;
+    inset: 0;
+
+    z-index: 1;
+
+    pointer-events: none;
+}
+
+.cane-plant {
+    position: absolute;
+
+    bottom: 0;
+
+    width: var(--plant-width);
+    height: var(--plant-height);
+
+    left: var(--plant-x);
+
+    opacity: 0;
+
+    transform-origin: center bottom;
+
+    transform: scaleY(0);
+
+    transition:
+        transform 1.8s cubic-bezier(
+            0.15,
+            0.75,
+            0.25,
+            1
+        ),
+        opacity 1s;
+
+    pointer-events: none;
+}
+
+.cane-plant svg {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    overflow: visible;
+}
+
+
+/* =========================================
+   CRESCIMENTO PROGRESSIVO
+========================================= */
+
+.stage.celebrating .cane-plant,
+.stage.harvesting .cane-plant {
+    transform: scaleY(1);
+    opacity: var(--plant-opacity, 0.95);
+}
+
+.stage.celebrating .cane-plant {
+    transition-delay: var(--grow-delay);
+}
+
+
+/* =========================================
+   MOVIMENTAÇÃO DAS FOLHAS
+========================================= */
+
+.cane-leaves {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+}
+
+.stage.celebrating .cane-leaves,
+.stage.harvesting .cane-leaves {
+    animation: leafSway
+        var(--wind-duration, 3s)
+        ease-in-out
+        infinite
+        alternate;
+
+    animation-delay: var(--wind-delay, 0s);
+}
+
+@keyframes leafSway {
+    from {
+        transform: rotate(-2.5deg);
+    }
+
+    to {
+        transform: rotate(3.5deg);
+    }
+}
+
+
+/* =========================================
+   CANAS CORTADAS
+========================================= */
+
+.stage .cane-plant.harvested {
+    transform: scaleY(0.055);
+
+    opacity: 0.45;
+
+    transition:
+        transform 0.22s ease-in,
+        opacity 0.22s ease-in;
+
+    transition-delay: 0s;
+}
+
+.stage .cane-plant.harvested .cane-leaves {
+    animation: none;
+}
+
+
+/* RESTAURAR CANAVIAL */
+
+.stage.field-reset .cane-plant {
+    transition: none !important;
+}
+
+
+/* =========================================
+   COLHEDORA
+========================================= */
+
+.harvester {
+    position: absolute;
+
+    bottom: 2px;
+    left: 0;
+
+    width: clamp(165px, 27%, 320px);
+
+    height: auto;
+
+    z-index: 8;
+
+    visibility: hidden;
+
+    pointer-events: none;
+
+    will-change: transform;
+
+    filter: drop-shadow(
+        0 8px 6px rgba(0, 0, 0, 0.35)
+    );
+}
+
+.harvester svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.stage.harvesting .harvester {
+    visibility: visible;
+}
+
+
+/* =========================================
+   MOVIMENTAÇÃO DA MÁQUINA
+========================================= */
+
+.stage.harvesting .harvester svg {
+    animation: machineVibration
+        0.24s
+        ease-in-out
+        infinite
+        alternate;
+}
+
+@keyframes machineVibration {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-1.2px);
+    }
+}
+
+
+/* =========================================
+   ROTAÇÃO DAS RODAS
+========================================= */
+
+.harvester-wheel {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.stage.harvesting .harvester-wheel {
+    animation: wheelRotation 0.75s linear infinite;
+}
+
+@keyframes wheelRotation {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(-360deg);
+    }
+}
+
+
+/* =========================================
+   DISCO DE CORTE
+========================================= */
+
+.harvester-blade {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.stage.harvesting .harvester-blade {
+    animation: bladeRotation 0.16s linear infinite;
+}
+
+@keyframes bladeRotation {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* =========================================
+   MOVIMENTAÇÃO DAS ESTEIRAS
+========================================= */
+
+.stage.harvesting .harvester-tread {
+    animation: treadMovement 0.3s linear infinite;
+}
+
+@keyframes treadMovement {
+    from {
+        stroke-dashoffset: 0;
+    }
+
+    to {
+        stroke-dashoffset: -12;
+    }
+}
+
+
+/* ESTEIRA DO ELEVADOR */
+
+.stage.harvesting .elevator-belt {
+    animation: elevatorMovement 0.5s linear infinite;
+}
+
+@keyframes elevatorMovement {
+    from {
+        stroke-dashoffset: 0;
+    }
+
+    to {
+        stroke-dashoffset: 12;
+    }
+}
+
+
+/* =========================================
+   FARÓIS
+========================================= */
+
+.headlight-glow {
+    opacity: 0;
+}
+
+.stage.harvesting .headlight-glow {
+    animation: headlightPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes headlightPulse {
+    0%,
+    100% {
+        opacity: 0.55;
+    }
+
+    50% {
+        opacity: 0.9;
+    }
+}
+
+
+/* =========================================
+   POEIRA DA COLHEITA
+========================================= */
+
+#dustLayer {
+    position: absolute;
+    inset: 0;
+
+    z-index: 4;
+
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.dust-particle {
+    position: absolute;
+
+    bottom: 5px;
+
+    border-radius: 50%;
+
+    background: #CEB685;
+
+    filter: blur(4px);
+
+    pointer-events: none;
+
+    animation: dustMovement 1.2s ease-out forwards;
+}
+
+@keyframes dustMovement {
+    0% {
+        opacity: 0.4;
+
+        transform:
+            translate(0, 0)
+            scale(0.5);
+    }
+
+    100% {
+        opacity: 0;
+
+        transform:
+            translate(var(--dust-x), -30px)
+            scale(2.6);
+    }
+}
+
+
+/* =========================================
+   MENSAGEM COMEMORATIVA
+========================================= */
+
+.celebration-message {
+    margin-top: 25px;
+
+    color: var(--gold-light);
+
+    font-size: 13px;
+    letter-spacing: 0.7px;
+
+    opacity: 0;
+
+    transform: translateY(12px);
+
+    transition:
+        opacity 1.5s,
+        transform 1.5s;
+}
+
+
+/* =========================================
+   ESTADO: SORTEANDO
+========================================= */
+
+.stage.drawing .winner {
+    animation: drawingPulse 0.6s ease-in-out infinite;
+}
+
+.stage.drawing .eyebrow {
+    animation: statusPulse 1s ease-in-out infinite;
+}
+
+@keyframes drawingPulse {
+    0%,
+    100% {
+        opacity: 0.65;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+@keyframes statusPulse {
+    0%,
+    100% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+
+/* =========================================
+   ESTADO: COLHEITA
+========================================= */
+
+.stage.harvesting {
+    border-color: var(--gold);
+
+    box-shadow:
+        0 0 25px #E6C77D30,
+        inset 0 0 40px #E6C77D10;
+}
+
+.stage.harvesting .sunlight {
+    opacity: 0.35;
+}
+
+.stage.harvesting .eyebrow {
+    color: var(--gold-light);
+
+    animation: statusPulse 1.2s ease-in-out infinite;
+}
+
+.stage.harvesting .winner {
+    animation: none;
+}
+
+.stage.harvesting .celebration-message {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+
+/* =========================================
+   ESTADO: COMEMORAÇÃO
+========================================= */
+
+.stage.celebrating {
+    border-color: var(--gold);
+
+    box-shadow:
+        0 0 30px #E6C77D40,
+        inset 0 0 60px #E6C77D15;
+}
+
+.stage.celebrating .sunlight {
+    opacity: 1;
+}
+
+.stage.celebrating .sun {
+    bottom: -290px;
+    opacity: 0.85;
+}
+
+.stage.celebrating .eyebrow {
+    color: var(--gold-light);
+}
+
+.stage.celebrating .winner {
+    animation: winnerReveal 0.9s ease-out both;
+
+    text-shadow:
+        0 3px 15px #151D42,
+        0 0 25px #E6C77D40;
+}
+
+.stage.celebrating .winner-divider {
+    width: 70%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--gold),
+        transparent
+    );
+}
+
+.stage.celebrating .celebration-message {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.stage.celebrating .light-sweep {
+    animation: lightSweep 2s ease-out forwards;
+}
+
+
+/* =========================================
+   REVELAÇÃO DO GANHADOR
+========================================= */
+
+@keyframes winnerReveal {
+    0% {
+        opacity: 0;
+        transform: scale(0.75);
+    }
+
+    65% {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+
+/* =========================================
+   ANIMAÇÃO DA ILUMINAÇÃO
+========================================= */
+
+@keyframes lightSweep {
+    0% {
+        opacity: 0;
+        transform: translateX(-120%);
+    }
+
+    25% {
+        opacity: 1;
+    }
+
+    75% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateX(120%);
+    }
+}
+
+
+/* =========================================
+   PAINÉIS ADMINISTRATIVOS
+========================================= */
+
+.panel {
+    background: white;
+
+    border: 1px solid var(--line);
+    border-radius: 16px;
+
+    padding: 23px;
+
+    min-width: 0;
+
+    box-shadow: 0 5px 20px #17204408;
+}
+
+.panel h2 {
+    font-size: 18px;
+    margin: 0 0 15px;
+}
+
+.panel-heading {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin-bottom: 15px;
+}
+
+.panel-heading h2 {
+    margin: 0;
+}
+
+.panel-tag {
+    color: var(--muted);
+
+    font-size: 10px;
+    letter-spacing: 1px;
+
+    font-weight: 600;
+}
+
+
+/* =========================================
+   HISTÓRICO
+========================================= */
+
+.history {
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.entry {
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+    padding: 14px 0;
+
+    border-bottom: 1px solid var(--line);
+}
+
+.entry:last-child {
+    border-bottom: none;
+}
+
+.num {
+    display: grid;
+    place-items: center;
+
+    min-width: 36px;
+    height: 36px;
+
+    border-radius: 8px;
+
+    background: #EDF0F8;
+
+    color: var(--brand);
+
+    font-weight: 700;
+}
+
+.entry-details {
+    min-width: 0;
+}
+
+.entry strong {
+    display: block;
+
+    font-size: 14px;
+
+    overflow-wrap: anywhere;
+}
+
+.entry small {
+    display: block;
+
+    margin-top: 4px;
+
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.history .entry:first-child .num {
+    background: #F7EDCF;
+    color: #806020;
+}
+
+.empty-message {
+    padding: 24px 0;
+
+    text-align: center;
+
+    color: var(--muted);
+
+    font-size: 14px;
+}
+
+
+/* =========================================
+   IMPORTAÇÃO E PARTICIPANTES
+========================================= */
+
+.bottom {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 22px;
+
+    margin-top: 22px;
+}
+
+.muted {
+    color: var(--muted);
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+textarea,
+input[type="search"] {
+    width: 100%;
+
+    padding: 12px;
+
+    border: 1px solid var(--line);
+    border-radius: 8px;
+
+    background: #FAFBFE;
+
+    color: var(--ink);
+}
+
+textarea:focus,
+input[type="search"]:focus {
+    border-color: var(--brand);
+}
+
+textarea {
+    min-height: 130px;
+    resize: vertical;
+}
+
+.actions {
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin-top: 15px;
+}
+
+.list {
+    max-height: 240px;
+
+    overflow-y: auto;
+
+    margin-top: 12px;
+}
+
+.notice {
+    min-height: 20px;
+
+    margin-top: 12px;
+
+    font-size: 13px;
+
+    color: var(--brand);
+}
+
+
+/* =========================================
+   BARRA DE ROLAGEM
+========================================= */
+
+::-webkit-scrollbar {
+    width: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: #F1F3F8;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #B6BDD6;
+    border-radius: 10px;
+}
+
+
+/* =========================================
+   RODAPÉ
+========================================= */
+
+footer {
+    text-align: center;
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+    margin: 28px 0 0;
+}
+
+
+/* =========================================
+   MODO TELÃO
+========================================= */
+
+body.presentation {
+    background: var(--brand-dark);
+    min-height: 100vh;
+}
+
+body.presentation .header {
+    box-shadow: none;
+    padding: 15px 3%;
+}
+
+body.presentation main {
+    width: 100%;
+    max-width: none;
+
+    padding: 15px 3%;
+}
+
+body.presentation .intro,
+body.presentation .bottom,
+body.presentation footer,
+body.presentation #export {
+    display: none !important;
+}
+
+body.presentation .stats {
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+body.presentation .stat {
+    background: #FFFFFF10;
+
+    border-color: #FFFFFF20;
+
+    box-shadow: none;
+
+    padding: 14px 20px;
+}
+
+body.presentation .stat span {
+    color: #DCE2FF;
+}
+
+body.presentation .stat strong {
+    color: white;
+    font-size: 32px;
+}
+
+body.presentation .layout {
+    grid-template-columns:
+        minmax(0, 3fr)
+        minmax(270px, 1fr);
+
+    gap: 18px;
+}
+
+body.presentation .stage {
+    min-height: 65vh;
+    padding: 25px;
+}
+
+body.presentation .winner {
+    font-size: clamp(40px, 5vw, 90px);
+    max-width: 83%;
+}
+
+body.presentation .ticket {
+    font-size: clamp(18px, 2vw, 30px);
+}
+
+body.presentation .eyebrow {
+    font-size: 17px;
+}
+
+body.presentation .hint {
+    font-size: 18px;
+}
+
+body.presentation .draw {
+    font-size: 22px;
+    padding: 20px 45px;
+}
+
+body.presentation .history {
+    max-height: 55vh;
+}
+
+body.presentation .celebration-message {
+    font-size: 17px;
+}
+
+body.presentation .history-panel {
+    background: #FFFFFFF5;
+}
+
+
+/* COLHEDORA NO TELÃO */
+
+body.presentation .harvester {
+    width: clamp(200px, 28%, 430px);
+    bottom: 5px;
+}
+
+
+/* =========================================
+   RESPONSIVIDADE
+========================================= */
+
+@media (max-width: 900px) {
+
+    .layout,
+    .bottom {
+        grid-template-columns: 1fr;
+    }
+
+    body.presentation .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .stage {
+        min-height: 400px;
+    }
+
+    .stat {
+        padding: 14px;
+    }
+
+    .stat strong {
+        font-size: 27px;
+    }
+
+    .header {
+        padding: 15px;
+    }
+
+    .logo {
+        width: 90px;
+        height: 60px;
+    }
+
+    .brand-text h2 {
+        font-size: 19px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .harvester {
+        width: 150px;
+    }
+
+    body.presentation .harvester {
+        width: 190px;
+    }
+
+    body.presentation .draw {
+        font-size: 17px;
+        padding: 15px 22px;
+    }
+
+    body.presentation .winner {
+        font-size: clamp(30px, 6vw, 55px);
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .stats {
+        gap: 6px;
+    }
+
+    .stat {
+        padding: 10px;
+    }
+
+    .stat span {
+        font-size: 11px;
+    }
+
+    .brand {
+        gap: 8px;
+    }
+
+    .brand-text h2 {
+        font-size: 16px;
+    }
+
+    .brand-text span {
+        font-size: 9px;
+    }
+
+    .draw {
+        padding: 15px 22px;
+        font-size: 16px;
+    }
+
+    .winner {
+        font-size: 28px;
+    }
+
+    .outline {
+        font-size: 12px;
+        padding: 10px;
+    }
+
+}
+
+
+/* =========================================
+   ACESSIBILIDADE
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .stage,
+    .stage * {
+        animation-duration: 0.01s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01s !important;
+        transition-delay: 0s !important;
+    }
+
+}
