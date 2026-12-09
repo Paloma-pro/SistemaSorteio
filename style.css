@@ -1,6 +1,6 @@
 
 /* =========================================
-   IDENTIDADE VISUAL - USINA ESTER
+   01. IDENTIDADE VISUAL
 ========================================= */
 
 :root {
@@ -12,8 +12,6 @@
     --gold: #E6C77D;
     --gold-light: #FFE4A6;
 
-    --green: #638A48;
-
     --ink: #172044;
     --muted: #68718B;
     --line: #E1E5EF;
@@ -24,7 +22,7 @@
 
 
 /* =========================================
-   CONFIGURAÇÕES GERAIS
+   02. CONFIGURAÇÕES GERAIS
 ========================================= */
 
 * {
@@ -33,8 +31,10 @@
 
 body {
     margin: 0;
+
     background: var(--background);
     color: var(--ink);
+
     font-family: "Segoe UI", Arial, sans-serif;
     font-size: 16px;
 }
@@ -72,19 +72,19 @@ textarea:focus-visible {
 
 .sr-only {
     position: absolute;
+
     width: 1px;
     height: 1px;
-    padding: 0;
-    margin: -1px;
+
     overflow: hidden;
+
     clip-path: inset(50%);
     white-space: nowrap;
-    border: 0;
 }
 
 
 /* =========================================
-   CABEÇALHO
+   03. CABEÇALHO
 ========================================= */
 
 .header {
@@ -108,9 +108,6 @@ textarea:focus-visible {
     gap: 20px;
 }
 
-
-/* LOGOTIPO */
-
 .logo {
     display: block;
 
@@ -133,13 +130,14 @@ textarea:focus-visible {
 
 .brand-text h2 {
     margin: 4px 0;
+
     font-size: 24px;
     font-weight: 600;
 }
 
 
 /* =========================================
-   BOTÕES
+   04. BOTÕES
 ========================================= */
 
 button {
@@ -156,7 +154,9 @@ button {
 
 .outline {
     background: transparent;
+
     border: 1px solid #FFFFFF70;
+
     color: white;
 }
 
@@ -180,11 +180,12 @@ button {
 
 
 /* =========================================
-   CONTEÚDO PRINCIPAL
+   05. CONTEÚDO PRINCIPAL
 ========================================= */
 
 main {
     max-width: 1500px;
+
     margin: auto;
     padding: 30px 4%;
 }
@@ -195,18 +196,21 @@ main {
 
 .intro h1 {
     font-size: 32px;
+
     margin: 0;
+
     font-weight: 700;
 }
 
 .intro p {
     margin: 8px 0 0;
+
     color: var(--muted);
 }
 
 
 /* =========================================
-   INDICADORES
+   06. INDICADORES
 ========================================= */
 
 .stats {
@@ -216,6 +220,7 @@ main {
         repeat(3, minmax(0, 1fr));
 
     gap: 16px;
+
     margin-bottom: 22px;
 }
 
@@ -232,6 +237,7 @@ main {
 
 .stat span {
     font-size: 13px;
+
     color: var(--muted);
 }
 
@@ -246,7 +252,7 @@ main {
 
 
 /* =========================================
-   LAYOUT DO SORTEIO
+   07. LAYOUT DO SORTEIO
 ========================================= */
 
 .layout {
@@ -261,13 +267,13 @@ main {
 
 
 /* =========================================
-   PALCO PRINCIPAL
+   08. PALCO PRINCIPAL
 ========================================= */
 
 .stage {
     position: relative;
-    isolation: isolate;
 
+    isolation: isolate;
     overflow: hidden;
 
     min-height: 480px;
@@ -301,7 +307,7 @@ main {
 
 
 /* =========================================
-   CONTEÚDO CENTRAL
+   09. CONTEÚDO CENTRAL DO SORTEIO
 ========================================= */
 
 .stage-content {
@@ -314,12 +320,15 @@ main {
     display: flex;
     flex-direction: column;
     align-items: center;
+
+    transition: transform 0.5s ease;
 }
 
 .eyebrow {
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 3px;
+
     color: #DCE2FF;
 
     transition: color 0.8s;
@@ -327,9 +336,11 @@ main {
 
 .ticket {
     font-size: 18px;
+
     color: #DCE2FF;
 
     margin: 28px 0 10px;
+
     min-height: 25px;
 }
 
@@ -365,15 +376,11 @@ main {
 
 .hint {
     font-size: 15px;
+
     color: #DCE2FF;
 
     margin: 20px 0 30px;
 }
-
-
-/* =========================================
-   BOTÃO DO SORTEIO
-========================================= */
 
 .draw {
     background: white;
@@ -382,6 +389,7 @@ main {
     padding: 17px 38px;
 
     font-size: 19px;
+
     border-radius: 10px;
 
     box-shadow: 0 6px 25px #00000025;
@@ -398,11 +406,12 @@ main {
 
 
 /* =========================================
-   NASCER DO SOL
+   10. ILUMINAÇÃO
 ========================================= */
 
 .sunlight {
     position: absolute;
+
     inset: 0;
 
     z-index: -3;
@@ -453,13 +462,9 @@ main {
         opacity 2s ease;
 }
 
-
-/* =========================================
-   FEIXE DE LUZ
-========================================= */
-
 .light-sweep {
     position: absolute;
+
     inset: 0;
 
     z-index: 3;
@@ -482,68 +487,51 @@ main {
 
 
 /* =========================================
-   SOLO DO CANAVIAL
+   11. CENÁRIO AGRÍCOLA
+
+   Todas as animações utilizam o mesmo
+   sistema de coordenadas SVG.
 ========================================= */
 
-.ground {
+.agriculture-scene {
     position: absolute;
 
-    bottom: 0;
     left: 0;
+    bottom: 0;
 
     width: 100%;
-    height: 16px;
-
-    z-index: 0;
-
-    opacity: 0;
-
-    background: linear-gradient(
-        to top,
-        #263A25,
-        #61704470,
-        transparent
-    );
-
-    transition: opacity 1.5s;
-
-    pointer-events: none;
-}
-
-.stage.celebrating .ground,
-.stage.harvesting .ground {
-    opacity: 0.85;
-}
-
-
-/* =========================================
-   CANAVIAL
-========================================= */
-
-.cane-field {
-    position: absolute;
-    inset: 0;
+    height: 90%;
 
     z-index: 1;
 
     pointer-events: none;
+
+    overflow: hidden;
 }
 
-.cane-plant {
-    position: absolute;
-
-    bottom: 0;
-
-    width: var(--plant-width);
-    height: var(--plant-height);
-
-    left: var(--plant-x);
-
+#ground {
     opacity: 0;
+
+    transition: opacity 1s;
+}
+
+.agriculture-scene.field-visible #ground {
+    opacity: 1;
+}
+
+
+/* =========================================
+   12. CRESCIMENTO DA CANA
+========================================= */
+
+.cane-plant {
+    transform-box: fill-box;
 
     transform-origin: center bottom;
 
     transform: scaleY(0);
+
+    opacity: 0;
 
     transition:
         transform 1.8s cubic-bezier(
@@ -553,37 +541,44 @@ main {
             1
         ),
         opacity 1s;
-
-    pointer-events: none;
-}
-
-.cane-plant svg {
-    display: block;
-
-    width: 100%;
-    height: 100%;
-
-    overflow: visible;
 }
 
 
-/* =========================================
-   CRESCIMENTO PROGRESSIVO
-========================================= */
+/* CANA CRESCIDA */
 
-.stage.celebrating .cane-plant,
-.stage.harvesting .cane-plant {
+.cane-plant.grown {
     transform: scaleY(1);
+
     opacity: var(--plant-opacity, 0.95);
+
+    transition-delay: var(--grow-delay, 0s);
 }
 
-.stage.celebrating .cane-plant {
-    transition-delay: var(--grow-delay);
+
+/* CANA CORTADA */
+
+.cane-plant.cut {
+    transform: scaleY(0.055);
+
+    opacity: 0.5;
+
+    transition:
+        transform 0.22s ease-in,
+        opacity 0.22s ease-in;
+
+    transition-delay: 0s;
+}
+
+
+/* RESTAURAÇÃO IMEDIATA DO CENÁRIO */
+
+.agriculture-scene.no-transition .cane-plant {
+    transition: none !important;
 }
 
 
 /* =========================================
-   MOVIMENTAÇÃO DAS FOLHAS
+   13. MOVIMENTAÇÃO DAS FOLHAS
 ========================================= */
 
 .cane-leaves {
@@ -591,15 +586,19 @@ main {
     transform-origin: center bottom;
 }
 
-.stage.celebrating .cane-leaves,
-.stage.harvesting .cane-leaves {
-    animation: leafSway
+.cane-plant.grown:not(.cut) .cane-leaves {
+    animation:
+        leafSway
         var(--wind-duration, 3s)
         ease-in-out
         infinite
         alternate;
 
     animation-delay: var(--wind-delay, 0s);
+}
+
+.cane-plant.cut .cane-leaves {
+    animation: none;
 }
 
 @keyframes leafSway {
@@ -614,148 +613,59 @@ main {
 
 
 /* =========================================
-   CANAS CORTADAS
+   14. VEÍCULOS
+
+   Veículos ficam ocultos por padrão.
+   Apenas o JavaScript controla sua presença.
 ========================================= */
 
-.stage .cane-plant.harvested {
-    transform: scaleY(0.055);
-
-    opacity: 0.45;
-
-    transition:
-        transform 0.22s ease-in,
-        opacity 0.22s ease-in;
-
-    transition-delay: 0s;
-}
-
-.stage .cane-plant.harvested .cane-leaves {
-    animation: none;
-}
-
-
-/* RESTAURAR CANAVIAL */
-
-.stage.field-reset .cane-plant {
-    transition: none !important;
-}
-
-
-/* =========================================
-   COLHEDORA
-========================================= */
-
-.harvester {
-    position: absolute;
-
-    bottom: 2px;
-    left: 0;
-
-    width: clamp(165px, 27%, 320px);
-
-    height: auto;
-
-    z-index: 8;
-
+.vehicle {
     visibility: hidden;
 
     pointer-events: none;
-
-    will-change: transform;
-
-    filter: drop-shadow(
-        0 8px 6px rgba(0, 0, 0, 0.35)
-    );
 }
 
-.harvester svg {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-.stage.harvesting .harvester {
+.vehicle.visible {
     visibility: visible;
 }
 
 
 /* =========================================
-   MOVIMENTAÇÃO DA MÁQUINA
+   15. COLHEDORA
 ========================================= */
 
-.stage.harvesting .harvester svg {
-    animation: machineVibration
-        0.24s
-        ease-in-out
-        infinite
-        alternate;
-}
-
-@keyframes machineVibration {
-    from {
-        transform: translateY(0);
-    }
-
-    to {
-        transform: translateY(-1.2px);
-    }
-}
-
-
-/* =========================================
-   ROTAÇÃO DAS RODAS
-========================================= */
-
-.harvester-wheel {
+.harvester-wheel,
+.harvester-blade {
     transform-box: fill-box;
     transform-origin: center;
 }
 
-.stage.harvesting .harvester-wheel {
-    animation: wheelRotation 0.75s linear infinite;
+
+/* RODAS DA COLHEDORA */
+
+#harvester.moving .harvester-wheel {
+    animation:
+        harvesterWheelRotation
+        0.75s
+        linear
+        infinite;
 }
 
-@keyframes wheelRotation {
-    from {
-        transform: rotate(0deg);
-    }
-
+@keyframes harvesterWheelRotation {
     to {
         transform: rotate(-360deg);
     }
 }
 
 
-/* =========================================
-   DISCO DE CORTE
-========================================= */
+/* ESTEIRAS */
 
-.harvester-blade {
-    transform-box: fill-box;
-    transform-origin: center;
-}
-
-.stage.harvesting .harvester-blade {
-    animation: bladeRotation 0.16s linear infinite;
-}
-
-@keyframes bladeRotation {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-
-/* =========================================
-   MOVIMENTAÇÃO DAS ESTEIRAS
-========================================= */
-
-.stage.harvesting .harvester-tread {
-    animation: treadMovement 0.3s linear infinite;
+#harvester.moving .harvester-tread {
+    animation:
+        treadMovement
+        0.3s
+        linear
+        infinite;
 }
 
 @keyframes treadMovement {
@@ -769,10 +679,32 @@ main {
 }
 
 
-/* ESTEIRA DO ELEVADOR */
+/* DISCO DE CORTE */
 
-.stage.harvesting .elevator-belt {
-    animation: elevatorMovement 0.5s linear infinite;
+#harvester.cutting .harvester-blade {
+    animation:
+        bladeRotation
+        0.16s
+        linear
+        infinite;
+}
+
+@keyframes bladeRotation {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* ELEVADOR DA COLHEDORA */
+
+#harvester.cutting .elevator-belt,
+#harvester.transferring .elevator-belt {
+    animation:
+        elevatorMovement
+        0.45s
+        linear
+        infinite;
 }
 
 @keyframes elevatorMovement {
@@ -787,61 +719,93 @@ main {
 
 
 /* =========================================
-   FARÓIS
+   16. CAMINHÃO
 ========================================= */
 
-.headlight-glow {
-    opacity: 0;
+.truck-wheel {
+    transform-box: fill-box;
+    transform-origin: center;
 }
 
-.stage.harvesting .headlight-glow {
-    animation: headlightPulse 1.5s ease-in-out infinite;
+#caneTruck.moving .truck-wheel {
+    animation:
+        truckWheelRotation
+        0.65s
+        linear
+        infinite;
 }
 
-@keyframes headlightPulse {
-    0%,
-    100% {
-        opacity: 0.55;
+#caneTruck.reversing .truck-wheel {
+    animation-direction: reverse;
+}
+
+@keyframes truckWheelRotation {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* CARGA DO CAMINHÃO */
+
+#truckLoad {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+
+    transform: scaleY(0);
+}
+
+
+/* =========================================
+   17. TRANSFERÊNCIA DA CANA
+========================================= */
+
+#caneTransfer {
+    visibility: hidden;
+}
+
+#caneTransfer.active {
+    visibility: visible;
+}
+
+#caneTransfer.active path {
+    animation:
+        caneTransferFlow
+        0.4s
+        linear
+        infinite;
+}
+
+@keyframes caneTransferFlow {
+    from {
+        stroke-dashoffset: 16;
     }
 
-    50% {
-        opacity: 0.9;
+    to {
+        stroke-dashoffset: 0;
     }
 }
 
 
 /* =========================================
-   POEIRA DA COLHEITA
+   18. POEIRA DA COLHEITA
 ========================================= */
 
-#dustLayer {
-    position: absolute;
-    inset: 0;
-
-    z-index: 4;
-
-    pointer-events: none;
-    overflow: hidden;
-}
-
 .dust-particle {
-    position: absolute;
+    fill: #CEB685;
 
-    bottom: 5px;
+    transform-box: fill-box;
+    transform-origin: center;
 
-    border-radius: 50%;
-
-    background: #CEB685;
-
-    filter: blur(4px);
-
-    pointer-events: none;
-
-    animation: dustMovement 1.2s ease-out forwards;
+    animation:
+        dustMovement
+        1s
+        ease-out
+        forwards;
 }
 
 @keyframes dustMovement {
-    0% {
+    from {
         opacity: 0.4;
 
         transform:
@@ -849,48 +813,34 @@ main {
             scale(0.5);
     }
 
-    100% {
+    to {
         opacity: 0;
 
         transform:
-            translate(var(--dust-x), -30px)
-            scale(2.6);
+            translate(30px, -25px)
+            scale(2.5);
     }
 }
 
 
 /* =========================================
-   MENSAGEM COMEMORATIVA
+   19. ESTADO DE SORTEIO
 ========================================= */
-
-.celebration-message {
-    margin-top: 25px;
-
-    color: var(--gold-light);
-
-    font-size: 13px;
-    letter-spacing: 0.7px;
-
-    opacity: 0;
-
-    transform: translateY(12px);
-
-    transition:
-        opacity 1.5s,
-        transform 1.5s;
-}
-
-
-/* =========================================
-   ESTADO: SORTEANDO
-========================================= */
-
-.stage.drawing .winner {
-    animation: drawingPulse 0.6s ease-in-out infinite;
-}
 
 .stage.drawing .eyebrow {
-    animation: statusPulse 1s ease-in-out infinite;
+    animation:
+        statusPulse
+        1s
+        ease-in-out
+        infinite;
+}
+
+.stage.drawing .winner {
+    animation:
+        drawingPulse
+        0.6s
+        ease-in-out
+        infinite;
 }
 
 @keyframes drawingPulse {
@@ -917,39 +867,51 @@ main {
 
 
 /* =========================================
-   ESTADO: COLHEITA
+   20. VEÍCULOS EM FUNCIONAMENTO
+
+   O conteúdo sobe ligeiramente para manter
+   os veículos visíveis na parte inferior.
 ========================================= */
 
-.stage.harvesting {
-    border-color: var(--gold);
-
-    box-shadow:
-        0 0 25px #E6C77D30,
-        inset 0 0 40px #E6C77D10;
+.stage.working .stage-content {
+    transform: translateY(-35px);
 }
 
-.stage.harvesting .sunlight {
+.stage.working .sunlight {
     opacity: 0.35;
 }
 
-.stage.harvesting .eyebrow {
+.stage.working .eyebrow {
     color: var(--gold-light);
-
-    animation: statusPulse 1.2s ease-in-out infinite;
-}
-
-.stage.harvesting .winner {
-    animation: none;
-}
-
-.stage.harvesting .celebration-message {
-    opacity: 0;
-    transform: translateY(10px);
 }
 
 
 /* =========================================
-   ESTADO: COMEMORAÇÃO
+   21. MENSAGEM COMEMORATIVA
+========================================= */
+
+.celebration-message {
+    margin-top: 25px;
+
+    color: var(--gold-light);
+
+    font-size: 13px;
+    letter-spacing: 0.7px;
+
+    opacity: 0;
+
+    transform: translateY(12px);
+
+    transition:
+        opacity 1.5s,
+        transform 1.5s;
+}
+
+
+/* =========================================
+   22. REVELAÇÃO DO GANHADOR
+
+   Não interfere no canavial nem nos veículos.
 ========================================= */
 
 .stage.celebrating {
@@ -974,7 +936,11 @@ main {
 }
 
 .stage.celebrating .winner {
-    animation: winnerReveal 0.9s ease-out both;
+    animation:
+        winnerReveal
+        0.9s
+        ease-out
+        both;
 
     text-shadow:
         0 3px 15px #151D42,
@@ -994,17 +960,17 @@ main {
 
 .stage.celebrating .celebration-message {
     opacity: 1;
+
     transform: translateY(0);
 }
 
 .stage.celebrating .light-sweep {
-    animation: lightSweep 2s ease-out forwards;
+    animation:
+        lightSweep
+        2s
+        ease-out
+        forwards;
 }
-
-
-/* =========================================
-   REVELAÇÃO DO GANHADOR
-========================================= */
 
 @keyframes winnerReveal {
     0% {
@@ -1023,21 +989,13 @@ main {
     }
 }
 
-
-/* =========================================
-   ANIMAÇÃO DA ILUMINAÇÃO
-========================================= */
-
 @keyframes lightSweep {
     0% {
         opacity: 0;
         transform: translateX(-120%);
     }
 
-    25% {
-        opacity: 1;
-    }
-
+    25%,
     75% {
         opacity: 1;
     }
@@ -1050,7 +1008,7 @@ main {
 
 
 /* =========================================
-   PAINÉIS ADMINISTRATIVOS
+   23. PAINÉIS ADMINISTRATIVOS
 ========================================= */
 
 .panel {
@@ -1068,6 +1026,7 @@ main {
 
 .panel h2 {
     font-size: 18px;
+
     margin: 0 0 15px;
 }
 
@@ -1099,20 +1058,21 @@ main {
 
 
 /* =========================================
-   HISTÓRICO
+   24. HISTÓRICO
 ========================================= */
 
 .history {
     max-height: 380px;
+
     overflow-y: auto;
 }
 
 .entry {
     display: flex;
-
     align-items: center;
 
     gap: 12px;
+
     padding: 14px 0;
 
     border-bottom: 1px solid var(--line);
@@ -1156,11 +1116,13 @@ main {
     margin-top: 4px;
 
     font-size: 12px;
+
     color: var(--muted);
 }
 
 .history .entry:first-child .num {
     background: #F7EDCF;
+
     color: #806020;
 }
 
@@ -1176,7 +1138,7 @@ main {
 
 
 /* =========================================
-   IMPORTAÇÃO E PARTICIPANTES
+   25. IMPORTAÇÃO E PARTICIPANTES
 ========================================= */
 
 .bottom {
@@ -1194,6 +1156,7 @@ main {
     color: var(--muted);
 
     font-size: 13px;
+
     line-height: 1.6;
 }
 
@@ -1218,6 +1181,7 @@ input[type="search"]:focus {
 
 textarea {
     min-height: 130px;
+
     resize: vertical;
 }
 
@@ -1251,7 +1215,7 @@ textarea {
 
 
 /* =========================================
-   BARRA DE ROLAGEM
+   26. BARRA DE ROLAGEM
 ========================================= */
 
 ::-webkit-scrollbar {
@@ -1260,17 +1224,19 @@ textarea {
 
 ::-webkit-scrollbar-track {
     background: #F1F3F8;
+
     border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
     background: #B6BDD6;
+
     border-radius: 10px;
 }
 
 
 /* =========================================
-   RODAPÉ
+   27. RODAPÉ
 ========================================= */
 
 footer {
@@ -1285,16 +1251,18 @@ footer {
 
 
 /* =========================================
-   MODO TELÃO
+   28. MODO TELÃO
 ========================================= */
 
 body.presentation {
     background: var(--brand-dark);
+
     min-height: 100vh;
 }
 
 body.presentation .header {
     box-shadow: none;
+
     padding: 15px 3%;
 }
 
@@ -1314,6 +1282,7 @@ body.presentation #export {
 
 body.presentation .stats {
     gap: 12px;
+
     margin-bottom: 15px;
 }
 
@@ -1333,6 +1302,7 @@ body.presentation .stat span {
 
 body.presentation .stat strong {
     color: white;
+
     font-size: 32px;
 }
 
@@ -1346,11 +1316,13 @@ body.presentation .layout {
 
 body.presentation .stage {
     min-height: 65vh;
+
     padding: 25px;
 }
 
 body.presentation .winner {
     font-size: clamp(40px, 5vw, 90px);
+
     max-width: 83%;
 }
 
@@ -1368,6 +1340,7 @@ body.presentation .hint {
 
 body.presentation .draw {
     font-size: 22px;
+
     padding: 20px 45px;
 }
 
@@ -1384,16 +1357,8 @@ body.presentation .history-panel {
 }
 
 
-/* COLHEDORA NO TELÃO */
-
-body.presentation .harvester {
-    width: clamp(200px, 28%, 430px);
-    bottom: 5px;
-}
-
-
 /* =========================================
-   RESPONSIVIDADE
+   29. RESPONSIVIDADE
 ========================================= */
 
 @media (max-width: 900px) {
@@ -1436,21 +1401,18 @@ body.presentation .harvester {
 
 @media (max-width: 600px) {
 
-    .harvester {
-        width: 150px;
-    }
-
-    body.presentation .harvester {
-        width: 190px;
-    }
-
     body.presentation .draw {
         font-size: 17px;
+
         padding: 15px 22px;
     }
 
     body.presentation .winner {
         font-size: clamp(30px, 6vw, 55px);
+    }
+
+    .stage.working .stage-content {
+        transform: translateY(-20px);
     }
 
 }
@@ -1483,6 +1445,7 @@ body.presentation .harvester {
 
     .draw {
         padding: 15px 22px;
+
         font-size: 16px;
     }
 
@@ -1492,6 +1455,7 @@ body.presentation .harvester {
 
     .outline {
         font-size: 12px;
+
         padding: 10px;
     }
 
@@ -1499,7 +1463,7 @@ body.presentation .harvester {
 
 
 /* =========================================
-   ACESSIBILIDADE
+   30. ACESSIBILIDADE
 ========================================= */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1507,8 +1471,11 @@ body.presentation .harvester {
     .stage,
     .stage * {
         animation-duration: 0.01s !important;
+
         animation-iteration-count: 1 !important;
+
         transition-duration: 0.01s !important;
+
         transition-delay: 0s !important;
     }
 

@@ -3,16 +3,20 @@
 <html lang="pt-BR">
 
 <head>
+
     <meta charset="UTF-8">
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
     <title>Central de Sorteios | Usina Ester</title>
 
     <link rel="stylesheet" href="style.css">
 
     <script src="script.js" defer></script>
+
 </head>
 
 <body>
@@ -25,11 +29,11 @@
 
         <div class="brand">
 
-            <!-- INSIRA O LINK DO LOGOTIPO AQUI -->
+            <!-- INSIRA O LOGOTIPO AQUI -->
 
             <img
                 class="logo"
-                src="imagens/logo.png"
+                src="Logo.png"
                 alt="Usina Ester"
             >
 
@@ -60,7 +64,9 @@
 
             <h1>Momento de celebrar</h1>
 
-            <p>Cultivando conquistas, celebrando pessoas.</p>
+            <p>
+                Cultivando conquistas, celebrando pessoas.
+            </p>
 
         </section>
 
@@ -70,34 +76,25 @@
         <section class="stats">
 
             <div class="stat">
-
                 <span>Participantes cadastrados</span>
-
                 <strong id="total">0</strong>
-
             </div>
 
             <div class="stat">
-
                 <span>Disponíveis para sorteio</span>
-
                 <strong id="remaining">0</strong>
-
             </div>
 
             <div class="stat">
-
                 <span>Ganhadores</span>
-
                 <strong id="count">0</strong>
-
             </div>
 
         </section>
 
 
         <!-- =====================================
-             ÁREA DO SORTEIO
+             ÁREA PRINCIPAL DO SORTEIO
         ====================================== -->
 
         <div class="layout">
@@ -113,682 +110,883 @@
                 <div class="light-sweep"></div>
 
 
-                <!-- LINHA DO SOLO -->
-
-                <div class="ground"></div>
-
-
-                <!-- CANAVIAL GERADO PELO JAVASCRIPT -->
-
-                <div
-                    class="cane-field"
-                    id="caneField"
-                    aria-hidden="true"
-                ></div>
-
-
-                <!-- EFEITOS DE POEIRA -->
-
-                <div
-                    id="dustLayer"
-                    aria-hidden="true"
-                ></div>
-
-
                 <!-- =================================
-                     COLHEDORA VERDE
+                     CENÁRIO DAS ANIMAÇÕES
                 ================================== -->
 
-                <div
-                    class="harvester"
-                    id="harvester"
+                <svg
+                    id="agricultureScene"
+                    class="agriculture-scene"
+                    viewBox="0 0 1000 400"
+                    preserveAspectRatio="xMidYMax meet"
+                    xmlns="http://www.w3.org/2000/svg"
                     aria-hidden="true"
                 >
 
-                    <svg
-                        viewBox="0 0 320 200"
-                        xmlns="http://www.w3.org/2000/svg"
+                    <defs>
+
+                        <!-- VERDE DA COLHEDORA -->
+
+                        <linearGradient
+                            id="machineGreen"
+                            x1="0%"
+                            y1="0%"
+                            x2="0%"
+                            y2="100%"
+                        >
+                            <stop offset="0%" stop-color="#80B64A"/>
+                            <stop offset="45%" stop-color="#548C35"/>
+                            <stop offset="100%" stop-color="#306023"/>
+                        </linearGradient>
+
+
+                        <!-- VIDROS DOS VEÍCULOS -->
+
+                        <linearGradient
+                            id="vehicleGlass"
+                            x1="0%"
+                            y1="0%"
+                            x2="100%"
+                            y2="100%"
+                        >
+                            <stop offset="0%" stop-color="#E4F5F8"/>
+                            <stop offset="45%" stop-color="#9CC9D9"/>
+                            <stop offset="100%" stop-color="#426779"/>
+                        </linearGradient>
+
+
+                        <!-- METAL -->
+
+                        <linearGradient
+                            id="machineMetal"
+                            x1="0%"
+                            y1="0%"
+                            x2="0%"
+                            y2="100%"
+                        >
+                            <stop offset="0%" stop-color="#BCC4C8"/>
+                            <stop offset="100%" stop-color="#586168"/>
+                        </linearGradient>
+
+
+                        <!-- AZUL DO CAMINHÃO -->
+
+                        <linearGradient
+                            id="truckBlue"
+                            x1="0%"
+                            y1="0%"
+                            x2="0%"
+                            y2="100%"
+                        >
+                            <stop offset="0%" stop-color="#5369AD"/>
+                            <stop offset="100%" stop-color="#2C3776"/>
+                        </linearGradient>
+
+
+                        <!-- TEXTURA DA CANA PICADA -->
+
+                        <pattern
+                            id="caneTexture"
+                            width="20"
+                            height="16"
+                            patternUnits="userSpaceOnUse"
+                        >
+
+                            <rect
+                                width="20"
+                                height="16"
+                                fill="#87984D"
+                            />
+
+                            <path
+                                d="M2 4 L10 8
+                                   M12 2 L19 6
+                                   M3 14 L11 10
+                                   M14 12 L19 15"
+                                stroke="#C4CF8A"
+                                stroke-width="3"
+                                stroke-linecap="round"
+                            />
+
+                            <path
+                                d="M2 10 L7 12 M13 7 L19 9"
+                                stroke="#637B37"
+                                stroke-width="2"
+                            />
+
+                        </pattern>
+
+
+                        <!-- SOLO -->
+
+                        <linearGradient
+                            id="groundGradient"
+                            x1="0%"
+                            y1="0%"
+                            x2="0%"
+                            y2="100%"
+                        >
+                            <stop
+                                offset="0%"
+                                stop-color="#617044"
+                                stop-opacity="0"
+                            />
+
+                            <stop
+                                offset="100%"
+                                stop-color="#263A25"
+                                stop-opacity="0.9"
+                            />
+                        </linearGradient>
+
+                    </defs>
+
+
+                    <!-- =================================
+                         SOLO E CANAVIAL
+                    ================================== -->
+
+                    <rect
+                        id="ground"
+                        x="0"
+                        y="380"
+                        width="1000"
+                        height="20"
+                        fill="url(#groundGradient)"
+                    />
+
+                    <g id="caneField"></g>
+
+                    <g id="dustLayer"></g>
+
+
+                    <!-- =================================
+                         COLHEDORA VERDE
+                    ================================== -->
+
+                    <g
+                        id="harvester"
+                        class="vehicle"
                     >
 
-                        <defs>
+                        <g transform="scale(0.85)">
 
-                            <!-- VERDE DA CARROCERIA -->
+                            <!-- SOMBRA -->
 
-                            <linearGradient
-                                id="machineGreen"
-                                x1="0%"
-                                y1="0%"
-                                x2="0%"
-                                y2="100%"
+                            <ellipse
+                                cx="160"
+                                cy="188"
+                                rx="143"
+                                ry="8"
+                                fill="#000000"
+                                opacity="0.25"
+                            />
+
+
+                            <!-- ELEVADOR DE DESCARGA -->
+
+                            <path
+                                d="M146 68
+                                   L231 16
+                                   L296 20
+                                   L300 37
+                                   L234 32
+                                   L164 89 Z"
+                                fill="url(#machineGreen)"
+                                stroke="#254D23"
+                                stroke-width="3"
+                            />
+
+                            <path
+                                d="M170 64 L233 23 L291 27"
+                                fill="none"
+                                stroke="#A4C875"
+                                stroke-width="4"
+                            />
+
+                            <path
+                                class="elevator-belt"
+                                d="M165 75 L235 29 L292 32"
+                                fill="none"
+                                stroke="#25372B"
+                                stroke-width="4"
+                                stroke-dasharray="5 7"
+                            />
+
+                            <path
+                                d="M291 18 L309 24
+                                   L313 43 L298 40 Z"
+                                fill="#E3BB35"
+                                stroke="#897224"
+                                stroke-width="2"
+                            />
+
+
+                            <!-- SUPORTE DO ELEVADOR -->
+
+                            <path
+                                d="M178 106 L220 41"
+                                fill="none"
+                                stroke="#4A555B"
+                                stroke-width="8"
+                            />
+
+                            <path
+                                d="M178 106 L204 66"
+                                fill="none"
+                                stroke="#A7B2B7"
+                                stroke-width="4"
+                            />
+
+
+                            <!-- CHASSI -->
+
+                            <rect
+                                x="65"
+                                y="123"
+                                width="203"
+                                height="30"
+                                rx="7"
+                                fill="#30383C"
+                            />
+
+
+                            <!-- CARROCERIA -->
+
+                            <path
+                                d="M68 83 H257
+                                   L277 137 H56 Z"
+                                fill="url(#machineGreen)"
+                                stroke="#244F24"
+                                stroke-width="3"
+                            />
+
+
+                            <!-- FAIXA AMARELA -->
+
+                            <path
+                                d="M62 120 H270
+                                   L274 130 H59 Z"
+                                fill="#E8C33E"
+                            />
+
+
+                            <!-- MOTOR -->
+
+                            <path
+                                d="M166 84 H249
+                                   L257 110 H163 Z"
+                                fill="#426F2D"
+                                stroke="#315723"
+                                stroke-width="2"
+                            />
+
+                            <rect
+                                x="174"
+                                y="91"
+                                width="69"
+                                height="25"
+                                rx="4"
+                                fill="#294D25"
+                            />
+
+                            <path
+                                d="M181 96 H236
+                                   M181 101 H236
+                                   M181 106 H236
+                                   M181 111 H236"
+                                stroke="#9BBE79"
+                                stroke-width="2"
+                            />
+
+                            <rect
+                                x="112"
+                                y="91"
+                                width="43"
+                                height="25"
+                                rx="4"
+                                fill="#64943D"
+                                stroke="#3C672C"
+                                stroke-width="2"
+                            />
+
+
+                            <!-- CABINE -->
+
+                            <path
+                                d="M72 84 L79 34
+                                   H132 L149 84 Z"
+                                fill="url(#machineGreen)"
+                                stroke="#254D23"
+                                stroke-width="3"
+                            />
+
+                            <path
+                                d="M85 42 H107
+                                   V76 H80 Z"
+                                fill="url(#vehicleGlass)"
+                                stroke="#344C58"
+                                stroke-width="2"
+                            />
+
+                            <path
+                                d="M115 42 H129
+                                   L140 76 H115 Z"
+                                fill="url(#vehicleGlass)"
+                                stroke="#344C58"
+                                stroke-width="2"
+                            />
+
+                            <path
+                                d="M86 45 H104 L82 68 Z"
+                                fill="#FFFFFF"
+                                opacity="0.35"
+                            />
+
+                            <rect
+                                x="71"
+                                y="26"
+                                width="73"
+                                height="11"
+                                rx="4"
+                                fill="#6DA542"
+                                stroke="#3B6A2A"
+                                stroke-width="2"
+                            />
+
+
+                            <!-- ESCAPAMENTO -->
+
+                            <rect
+                                x="154"
+                                y="45"
+                                width="9"
+                                height="40"
+                                rx="3"
+                                fill="#343B3F"
+                            />
+
+                            <rect
+                                x="151"
+                                y="41"
+                                width="15"
+                                height="7"
+                                rx="2"
+                                fill="#555F65"
+                            />
+
+
+                            <!-- FARÓIS -->
+
+                            <rect
+                                x="62"
+                                y="84"
+                                width="12"
+                                height="8"
+                                rx="2"
+                                fill="#FFF0A4"
+                            />
+
+                            <rect
+                                x="77"
+                                y="28"
+                                width="10"
+                                height="6"
+                                rx="2"
+                                fill="#FFF0A4"
+                            />
+
+
+                            <!-- SISTEMA DE CORTE -->
+
+                            <path
+                                d="M66 105 L29 133
+                                   L18 169 L49 161
+                                   L91 125 Z"
+                                fill="url(#machineGreen)"
+                                stroke="#254D23"
+                                stroke-width="3"
+                            />
+
+                            <path
+                                d="M21 163 L3 183
+                                   L35 177 L53 160 Z"
+                                fill="#E5BE3B"
+                                stroke="#897224"
+                                stroke-width="2"
+                            />
+
+
+                            <!-- DISCO DE CORTE -->
+
+                            <g class="harvester-blade">
+
+                                <circle
+                                    cx="26"
+                                    cy="170"
+                                    r="12"
+                                    fill="url(#machineMetal)"
+                                    stroke="#454C52"
+                                    stroke-width="2"
+                                />
+
+                                <path
+                                    d="M26 157 V183
+                                       M13 170 H39
+                                       M17 161 L35 179
+                                       M35 161 L17 179"
+                                    stroke="#454C52"
+                                    stroke-width="2"
+                                />
+
+                                <circle
+                                    cx="26"
+                                    cy="170"
+                                    r="4"
+                                    fill="#E6BF3B"
+                                />
+
+                            </g>
+
+
+                            <!-- ESTEIRA -->
+
+                            <rect
+                                x="70"
+                                y="139"
+                                width="204"
+                                height="45"
+                                rx="22"
+                                fill="#20262A"
+                                stroke="#121719"
+                                stroke-width="3"
+                            />
+
+                            <rect
+                                class="harvester-tread"
+                                x="74"
+                                y="143"
+                                width="196"
+                                height="37"
+                                rx="18"
+                                fill="none"
+                                stroke="#777E81"
+                                stroke-width="5"
+                                stroke-dasharray="6 6"
+                            />
+
+                            <rect
+                                x="81"
+                                y="149"
+                                width="182"
+                                height="25"
+                                rx="12"
+                                fill="#4C5458"
+                            />
+
+
+                            <!-- RODA DIANTEIRA -->
+
+                            <g class="harvester-wheel">
+
+                                <circle
+                                    cx="99"
+                                    cy="161"
+                                    r="15"
+                                    fill="#727B7F"
+                                />
+
+                                <circle
+                                    cx="99"
+                                    cy="161"
+                                    r="9"
+                                    fill="#DFB934"
+                                />
+
+                                <path
+                                    d="M99 149 V173
+                                       M87 161 H111"
+                                    stroke="#586064"
+                                    stroke-width="2"
+                                />
+
+                            </g>
+
+
+                            <!-- RODA CENTRAL -->
+
+                            <g class="harvester-wheel">
+
+                                <circle
+                                    cx="172"
+                                    cy="161"
+                                    r="15"
+                                    fill="#727B7F"
+                                />
+
+                                <circle
+                                    cx="172"
+                                    cy="161"
+                                    r="9"
+                                    fill="#DFB934"
+                                />
+
+                                <path
+                                    d="M172 149 V173
+                                       M160 161 H184"
+                                    stroke="#586064"
+                                    stroke-width="2"
+                                />
+
+                            </g>
+
+
+                            <!-- RODA TRASEIRA -->
+
+                            <g class="harvester-wheel">
+
+                                <circle
+                                    cx="245"
+                                    cy="161"
+                                    r="15"
+                                    fill="#727B7F"
+                                />
+
+                                <circle
+                                    cx="245"
+                                    cy="161"
+                                    r="9"
+                                    fill="#DFB934"
+                                />
+
+                                <path
+                                    d="M245 149 V173
+                                       M233 161 H257"
+                                    stroke="#586064"
+                                    stroke-width="2"
+                                />
+
+                            </g>
+
+                        </g>
+
+                    </g>
+
+
+                    <!-- =================================
+                         CAMINHÃO CANAVIEIRO
+                    ================================== -->
+
+                    <g
+                        id="caneTruck"
+                        class="vehicle"
+                    >
+
+                        <g transform="scale(0.95)">
+
+                            <!-- SOMBRA -->
+
+                            <ellipse
+                                cx="230"
+                                cy="167"
+                                rx="219"
+                                ry="8"
+                                fill="#000000"
+                                opacity="0.25"
+                            />
+
+
+                            <!-- CHASSI -->
+
+                            <rect
+                                x="10"
+                                y="130"
+                                width="438"
+                                height="13"
+                                rx="4"
+                                fill="#343B42"
+                            />
+
+
+                            <!-- FUNDO DA CARROCERIA -->
+
+                            <rect
+                                x="12"
+                                y="55"
+                                width="303"
+                                height="75"
+                                rx="3"
+                                fill="#454F54"
+                                opacity="0.75"
+                            />
+
+
+                            <!-- CARGA DE CANA -->
+
+                            <g id="truckLoad">
+
+                                <path
+                                    d="M12 130 V49
+                                       Q30 30 52 43
+                                       Q74 18 97 36
+                                       Q120 21 143 37
+                                       Q165 12 190 32
+                                       Q212 20 235 41
+                                       Q260 25 282 40
+                                       Q299 30 315 48
+                                       V130 Z"
+                                    fill="url(#caneTexture)"
+                                    stroke="#697E3C"
+                                    stroke-width="2"
+                                />
+
+                            </g>
+
+
+                            <!-- CARROCERIA -->
+
+                            <rect
+                                x="12"
+                                y="55"
+                                width="303"
+                                height="75"
+                                rx="3"
+                                fill="#78878B"
+                                fill-opacity="0.23"
+                                stroke="#AEBBBE"
+                                stroke-width="4"
+                            />
+
+
+                            <!-- GRADES VERTICAIS -->
+
+                            <path
+                                d="M22 58 V127
+                                   M47 58 V127
+                                   M72 58 V127
+                                   M97 58 V127
+                                   M122 58 V127
+                                   M147 58 V127
+                                   M172 58 V127
+                                   M197 58 V127
+                                   M222 58 V127
+                                   M247 58 V127
+                                   M272 58 V127
+                                   M297 58 V127"
+                                stroke="#B7C1C3"
+                                stroke-width="3"
+                            />
+
+
+                            <!-- GRADES HORIZONTAIS -->
+
+                            <path
+                                d="M15 78 H312
+                                   M15 103 H312"
+                                stroke="#AEBBBE"
+                                stroke-width="3"
+                            />
+
+
+                            <!-- BASE DA CARRETA -->
+
+                            <rect
+                                x="8"
+                                y="126"
+                                width="311"
+                                height="9"
+                                fill="#414B51"
+                            />
+
+
+                            <!-- FAIXAS REFLETIVAS -->
+
+                            <path
+                                d="M18 130 H37
+                                   M60 130 H79
+                                   M102 130 H121
+                                   M144 130 H163
+                                   M186 130 H205
+                                   M228 130 H247
+                                   M270 130 H289"
+                                stroke="#E9E9E9"
+                                stroke-width="3"
+                            />
+
+
+                            <!-- CABINE -->
+
+                            <path
+                                d="M330 135 V40 H399
+                                   L432 78 L449 87
+                                   V135 Z"
+                                fill="url(#truckBlue)"
+                                stroke="#202958"
+                                stroke-width="3"
+                            />
+
+                            <rect
+                                x="325"
+                                y="35"
+                                width="78"
+                                height="9"
+                                rx="4"
+                                fill="#45549A"
+                            />
+
+
+                            <!-- VIDRO -->
+
+                            <path
+                                d="M346 49 H395
+                                   L421 77 H346 Z"
+                                fill="url(#vehicleGlass)"
+                                stroke="#354D60"
+                                stroke-width="2"
+                            />
+
+                            <path
+                                d="M350 52 H375 L350 72 Z"
+                                fill="#FFFFFF"
+                                opacity="0.4"
+                            />
+
+
+                            <!-- PORTA -->
+
+                            <rect
+                                x="341"
+                                y="82"
+                                width="52"
+                                height="47"
+                                rx="3"
+                                fill="#354587"
+                                stroke="#202958"
+                                stroke-width="2"
+                            />
+
+                            <rect
+                                x="380"
+                                y="87"
+                                width="9"
+                                height="4"
+                                rx="2"
+                                fill="#BFC8CE"
+                            />
+
+
+                            <!-- IDENTIFICAÇÃO -->
+
+                            <text
+                                x="367"
+                                y="107"
+                                fill="#FFFFFF"
+                                font-size="11"
+                                font-weight="bold"
+                                text-anchor="middle"
                             >
-
-                                <stop
-                                    offset="0%"
-                                    stop-color="#80B64A"
-                                />
-
-                                <stop
-                                    offset="45%"
-                                    stop-color="#548C35"
-                                />
-
-                                <stop
-                                    offset="100%"
-                                    stop-color="#306023"
-                                />
-
-                            </linearGradient>
+                                ESTER
+                            </text>
 
 
-                            <!-- VIDROS DA CABINE -->
+                            <!-- RETROVISOR -->
 
-                            <linearGradient
-                                id="machineGlass"
-                                x1="0%"
-                                y1="0%"
-                                x2="100%"
-                                y2="100%"
-                            >
+                            <path
+                                d="M414 63 L434 57"
+                                stroke="#343B42"
+                                stroke-width="3"
+                            />
 
-                                <stop
-                                    offset="0%"
-                                    stop-color="#E4F5F8"
-                                />
-
-                                <stop
-                                    offset="45%"
-                                    stop-color="#9CC9D9"
-                                />
-
-                                <stop
-                                    offset="100%"
-                                    stop-color="#426779"
-                                />
-
-                            </linearGradient>
+                            <rect
+                                x="432"
+                                y="49"
+                                width="8"
+                                height="16"
+                                rx="3"
+                                fill="#343B42"
+                            />
 
 
-                            <!-- COMPONENTES METÁLICOS -->
+                            <!-- FARÓIS -->
 
-                            <linearGradient
-                                id="machineMetal"
-                                x1="0%"
-                                y1="0%"
-                                x2="0%"
-                                y2="100%"
-                            >
-
-                                <stop
-                                    offset="0%"
-                                    stop-color="#BCC4C8"
-                                />
-
-                                <stop
-                                    offset="100%"
-                                    stop-color="#586168"
-                                />
-
-                            </linearGradient>
+                            <rect
+                                x="436"
+                                y="96"
+                                width="13"
+                                height="10"
+                                rx="2"
+                                fill="#FFF1A5"
+                            />
 
 
-                            <!-- ILUMINAÇÃO DOS FARÓIS -->
+                            <!-- GRADE FRONTAL -->
 
-                            <radialGradient id="headlightGlow">
+                            <rect
+                                x="435"
+                                y="110"
+                                width="14"
+                                height="17"
+                                rx="2"
+                                fill="#333B43"
+                            />
 
-                                <stop
-                                    offset="0%"
-                                    stop-color="#FFF2BB"
-                                    stop-opacity="0.8"
-                                />
-
-                                <stop
-                                    offset="100%"
-                                    stop-color="#FFF2BB"
-                                    stop-opacity="0"
-                                />
-
-                            </radialGradient>
-
-                        </defs>
-
-
-                        <!-- SOMBRA NO SOLO -->
-
-                        <ellipse
-                            cx="160"
-                            cy="188"
-                            rx="143"
-                            ry="8"
-                            fill="#000000"
-                            opacity="0.25"
-                        />
+                            <path
+                                d="M438 113 H446
+                                   M438 118 H446
+                                   M438 123 H446"
+                                stroke="#A4ACB1"
+                                stroke-width="2"
+                            />
 
 
-                        <!-- =================================
-                             ELEVADOR DE DESCARGA
-                        ================================== -->
+                            <!-- PARA-CHOQUE -->
+
+                            <rect
+                                x="423"
+                                y="132"
+                                width="34"
+                                height="9"
+                                rx="3"
+                                fill="#A9B1B7"
+                            />
+
+
+                            <!-- RODAS GERADAS PELO JS -->
+
+                            <g id="truckWheels"></g>
+
+                        </g>
+
+                    </g>
+
+
+                    <!-- =================================
+                         TRANSFERÊNCIA DA CANA
+                    ================================== -->
+
+                    <g id="caneTransfer">
 
                         <path
-                            d="
-                                M146 68
-                                L231 16
-                                L296 20
-                                L300 37
-                                L234 32
-                                L164 89
-                                Z
-                            "
-                            fill="url(#machineGreen)"
-                            stroke="#254D23"
-                            stroke-width="3"
-                        />
-
-                        <path
-                            d="M170 64 L233 23 L291 27"
+                            id="caneStream"
                             fill="none"
-                            stroke="#A4C875"
-                            stroke-width="4"
-                        />
-
-                        <!-- ESTEIRA DO ELEVADOR -->
-
-                        <path
-                            class="elevator-belt"
-                            d="M165 75 L235 29 L292 32"
-                            fill="none"
-                            stroke="#25372B"
-                            stroke-width="4"
-                            stroke-dasharray="5 7"
-                        />
-
-                        <!-- SAÍDA DO ELEVADOR -->
-
-                        <path
-                            d="M291 18 L309 24 L313 43 L298 40 Z"
-                            fill="#E3BB35"
-                            stroke="#897224"
-                            stroke-width="2"
-                        />
-
-
-                        <!-- SUPORTE DO ELEVADOR -->
-
-                        <path
-                            d="M178 106 L220 41"
-                            fill="none"
-                            stroke="#4A555B"
+                            stroke="#A5B965"
                             stroke-width="8"
+                            stroke-linecap="round"
+                            stroke-dasharray="6 10"
                         />
 
                         <path
-                            d="M178 106 L204 66"
+                            id="caneStreamLight"
                             fill="none"
-                            stroke="#A7B2B7"
-                            stroke-width="4"
-                        />
-
-
-                        <!-- =================================
-                             CHASSI
-                        ================================== -->
-
-                        <rect
-                            x="65"
-                            y="123"
-                            width="203"
-                            height="30"
-                            rx="7"
-                            fill="#30383C"
-                        />
-
-
-                        <!-- =================================
-                             CARROCERIA
-                        ================================== -->
-
-                        <path
-                            d="
-                                M68 83
-                                H257
-                                L277 137
-                                H56
-                                Z
-                            "
-                            fill="url(#machineGreen)"
-                            stroke="#244F24"
+                            stroke="#D4DB9B"
                             stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-dasharray="3 13"
                         />
 
+                    </g>
 
-                        <!-- FAIXA AMARELA -->
-
-                        <path
-                            d="
-                                M62 120
-                                H270
-                                L274 130
-                                H59
-                                Z
-                            "
-                            fill="#E8C33E"
-                        />
-
-
-                        <!-- CAPÔ -->
-
-                        <path
-                            d="M166 84 H249 L257 110 H163 Z"
-                            fill="#426F2D"
-                            stroke="#315723"
-                            stroke-width="2"
-                        />
-
-
-                        <!-- GRADE DE VENTILAÇÃO -->
-
-                        <rect
-                            x="174"
-                            y="91"
-                            width="69"
-                            height="25"
-                            rx="4"
-                            fill="#294D25"
-                        />
-
-                        <path
-                            d="
-                                M181 96 H236
-                                M181 101 H236
-                                M181 106 H236
-                                M181 111 H236
-                            "
-                            stroke="#9BBE79"
-                            stroke-width="2"
-                        />
-
-
-                        <!-- PAINEL LATERAL -->
-
-                        <rect
-                            x="112"
-                            y="91"
-                            width="43"
-                            height="25"
-                            rx="4"
-                            fill="#64943D"
-                            stroke="#3C672C"
-                            stroke-width="2"
-                        />
-
-
-                        <!-- =================================
-                             CABINE
-                        ================================== -->
-
-                        <path
-                            d="
-                                M72 84
-                                L79 34
-                                H132
-                                L149 84
-                                Z
-                            "
-                            fill="url(#machineGreen)"
-                            stroke="#254D23"
-                            stroke-width="3"
-                        />
-
-
-                        <!-- VIDRO DIANTEIRO -->
-
-                        <path
-                            d="
-                                M85 42
-                                H107
-                                V76
-                                H80
-                                Z
-                            "
-                            fill="url(#machineGlass)"
-                            stroke="#344C58"
-                            stroke-width="2"
-                        />
-
-
-                        <!-- VIDRO TRASEIRO -->
-
-                        <path
-                            d="
-                                M115 42
-                                H129
-                                L140 76
-                                H115
-                                Z
-                            "
-                            fill="url(#machineGlass)"
-                            stroke="#344C58"
-                            stroke-width="2"
-                        />
-
-
-                        <!-- REFLEXOS DO VIDRO -->
-
-                        <path
-                            d="M86 45 H104 L82 68 Z"
-                            fill="#FFFFFF"
-                            opacity="0.35"
-                        />
-
-                        <path
-                            d="M117 44 H127 L117 60 Z"
-                            fill="#FFFFFF"
-                            opacity="0.25"
-                        />
-
-
-                        <!-- TETO -->
-
-                        <rect
-                            x="71"
-                            y="26"
-                            width="73"
-                            height="11"
-                            rx="4"
-                            fill="#6DA542"
-                            stroke="#3B6A2A"
-                            stroke-width="2"
-                        />
-
-
-                        <!-- ESPELHO RETROVISOR -->
-
-                        <path
-                            d="M78 43 L65 40"
-                            stroke="#343B3F"
-                            stroke-width="3"
-                        />
-
-                        <rect
-                            x="59"
-                            y="35"
-                            width="8"
-                            height="13"
-                            rx="3"
-                            fill="#30383C"
-                        />
-
-
-                        <!-- ESCAPAMENTO -->
-
-                        <rect
-                            x="154"
-                            y="45"
-                            width="9"
-                            height="40"
-                            rx="3"
-                            fill="#343B3F"
-                        />
-
-                        <rect
-                            x="151"
-                            y="41"
-                            width="15"
-                            height="7"
-                            rx="2"
-                            fill="#555F65"
-                        />
-
-
-                        <!-- FARÓIS -->
-
-                        <circle
-                            class="headlight-glow"
-                            cx="68"
-                            cy="88"
-                            r="20"
-                            fill="url(#headlightGlow)"
-                        />
-
-                        <rect
-                            x="62"
-                            y="84"
-                            width="12"
-                            height="8"
-                            rx="2"
-                            fill="#FFF0A4"
-                        />
-
-                        <rect
-                            x="77"
-                            y="28"
-                            width="10"
-                            height="6"
-                            rx="2"
-                            fill="#FFF0A4"
-                        />
-
-
-                        <!-- =================================
-                             SISTEMA DE CORTE FRONTAL
-                        ================================== -->
-
-                        <path
-                            d="
-                                M66 105
-                                L29 133
-                                L18 169
-                                L49 161
-                                L91 125
-                                Z
-                            "
-                            fill="url(#machineGreen)"
-                            stroke="#254D23"
-                            stroke-width="3"
-                        />
-
-
-                        <!-- DIVISOR DE LINHA -->
-
-                        <path
-                            d="
-                                M21 163
-                                L3 183
-                                L35 177
-                                L53 160
-                                Z
-                            "
-                            fill="#E5BE3B"
-                            stroke="#897224"
-                            stroke-width="2"
-                        />
-
-
-                        <!-- ROLO ALIMENTADOR -->
-
-                        <g class="harvester-blade">
-
-                            <circle
-                                cx="26"
-                                cy="170"
-                                r="12"
-                                fill="url(#machineMetal)"
-                                stroke="#454C52"
-                                stroke-width="2"
-                            />
-
-                            <path
-                                d="
-                                    M26 157 V183
-                                    M13 170 H39
-                                    M17 161 L35 179
-                                    M35 161 L17 179
-                                "
-                                stroke="#454C52"
-                                stroke-width="2"
-                            />
-
-                            <circle
-                                cx="26"
-                                cy="170"
-                                r="4"
-                                fill="#E6BF3B"
-                            />
-
-                        </g>
-
-
-                        <!-- =================================
-                             ESTEIRAS
-                        ================================== -->
-
-                        <rect
-                            x="70"
-                            y="139"
-                            width="204"
-                            height="45"
-                            rx="22"
-                            fill="#20262A"
-                            stroke="#121719"
-                            stroke-width="3"
-                        />
-
-
-                        <!-- MOVIMENTO DAS ESTEIRAS -->
-
-                        <rect
-                            class="harvester-tread"
-                            x="74"
-                            y="143"
-                            width="196"
-                            height="37"
-                            rx="18"
-                            fill="none"
-                            stroke="#777E81"
-                            stroke-width="5"
-                            stroke-dasharray="6 6"
-                        />
-
-
-                        <rect
-                            x="81"
-                            y="149"
-                            width="182"
-                            height="25"
-                            rx="12"
-                            fill="#4C5458"
-                        />
-
-
-                        <!-- RODA DIANTEIRA -->
-
-                        <g class="harvester-wheel">
-
-                            <circle
-                                cx="99"
-                                cy="161"
-                                r="15"
-                                fill="#727B7F"
-                                stroke="#262C2F"
-                                stroke-width="2"
-                            />
-
-                            <circle
-                                cx="99"
-                                cy="161"
-                                r="9"
-                                fill="#DFB934"
-                            />
-
-                            <path
-                                d="M99 149 V173 M87 161 H111"
-                                stroke="#586064"
-                                stroke-width="2"
-                            />
-
-                            <circle
-                                cx="99"
-                                cy="161"
-                                r="4"
-                                fill="#343B3F"
-                            />
-
-                        </g>
-
-
-                        <!-- RODA CENTRAL -->
-
-                        <g class="harvester-wheel">
-
-                            <circle
-                                cx="172"
-                                cy="161"
-                                r="15"
-                                fill="#727B7F"
-                                stroke="#262C2F"
-                                stroke-width="2"
-                            />
-
-                            <circle
-                                cx="172"
-                                cy="161"
-                                r="9"
-                                fill="#DFB934"
-                            />
-
-                            <path
-                                d="M172 149 V173 M160 161 H184"
-                                stroke="#586064"
-                                stroke-width="2"
-                            />
-
-                            <circle
-                                cx="172"
-                                cy="161"
-                                r="4"
-                                fill="#343B3F"
-                            />
-
-                        </g>
-
-
-                        <!-- RODA TRASEIRA -->
-
-                        <g class="harvester-wheel">
-
-                            <circle
-                                cx="245"
-                                cy="161"
-                                r="15"
-                                fill="#727B7F"
-                                stroke="#262C2F"
-                                stroke-width="2"
-                            />
-
-                            <circle
-                                cx="245"
-                                cy="161"
-                                r="9"
-                                fill="#DFB934"
-                            />
-
-                            <path
-                                d="M245 149 V173 M233 161 H257"
-                                stroke="#586064"
-                                stroke-width="2"
-                            />
-
-                            <circle
-                                cx="245"
-                                cy="161"
-                                r="4"
-                                fill="#343B3F"
-                            />
-
-                        </g>
-
-                    </svg>
-
-                </div>
+                </svg>
 
 
                 <!-- =================================
@@ -805,19 +1003,14 @@
                         USINA ESTER
                     </div>
 
-                    <div
-                        class="winner"
-                        id="winner"
-                    >
+                    <div class="winner" id="winner">
                         Quem será o próximo?
                     </div>
 
                     <div class="winner-divider"></div>
 
                     <div class="hint" id="hint">
-
                         Cadastre os participantes para começar.
-
                     </div>
 
                     <button
@@ -829,10 +1022,8 @@
                     </button>
 
                     <div class="celebration-message">
-
                         Cultivando conquistas,
                         celebrando pessoas.
-
                     </div>
 
                 </div>
@@ -847,7 +1038,7 @@
 
 
             <!-- =====================================
-                 HISTÓRICO DE GANHADORES
+                 HISTÓRICO
             ====================================== -->
 
             <aside class="panel history-panel">
@@ -883,18 +1074,13 @@
 
         <div class="bottom">
 
-            <!-- IMPORTAÇÃO -->
-
             <section class="panel">
 
                 <h2>Importar participantes</h2>
 
                 <p class="muted">
-
                     Copie as colunas de matrícula e nome
-                    completo do Excel ou importe um
-                    arquivo CSV.
-
+                    completo do Excel ou importe um CSV.
                 </p>
 
                 <textarea
@@ -930,8 +1116,6 @@
             </section>
 
 
-            <!-- PARTICIPANTES DISPONÍVEIS -->
-
             <section class="panel">
 
                 <h2>Participantes disponíveis</h2>
@@ -961,12 +1145,8 @@
         </div>
 
 
-        <!-- RODAPÉ -->
-
         <footer>
-
             Usina Ester • Central de Sorteios • Uso interno
-
         </footer>
 
     </main>
