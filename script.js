@@ -1,10 +1,9 @@
 
 "use strict";
 
-
-/* =========================================
-   01. CONFIGURAÇÕES
-========================================= */
+// =========================================
+// 01. CONFIGURAÇÕES
+// =========================================
 
 const $ = id => document.getElementById(id);
 
@@ -28,9 +27,26 @@ const TRUCK_LOADING_DURATION = 1800;
 const TRUCK_EXIT_DURATION = 1000;
 
 
-// QUANTIDADE DE CANAS POR LADO
+// PESAGEM E COLETA DE AMOSTRA
+
+const SCALE_ENTRY_DURATION = 1200;
+
+const SCALE_WEIGHT_DURATION = 800;
+
+const SAMPLE_DURATION = 2200;
+
+const SCALE_EXIT_DURATION = 1100;
+
+
+// CONFIGURAÇÕES DO CENÁRIO
 
 const CANES_PER_SIDE = 7;
+
+const MACHINE_Y = 228;
+
+const TRUCK_Y = 236;
+
+const SCALE_X = 270;
 
 
 // CONTROLE DO SISTEMA
@@ -51,69 +67,95 @@ let state = {
     winners: []
 };
 
-
-// POSIÇÕES FIXAS NO CENÁRIO SVG
-
-const MACHINE_Y = 228;
-
-const TRUCK_Y = 236;
-
-
-// LISTA DE CANAS DO CENÁRIO
-
 let plants = [];
-
-
-// CONTROLE DE POEIRA
 
 let lastDust = 0;
 
 
-/* =========================================
-   02. FUNÇÕES AUXILIARES
-========================================= */
+// =========================================
+// 02. FUNÇÕES AUXILIARES
+// =========================================
 
-function sleep(milliseconds) {
+const sleep = ms =>
+    new Promise(resolve => setTimeout(resolve, ms));
 
-    return new Promise(resolve => {
 
-        setTimeout(resolve, milliseconds);
+const reducedMotion = () =>
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+
+const pause = ms =>
+    sleep(reducedMotion() ? 0 : ms);
+
+
+function createSVGElement(tag, attrs = {}) {
+
+    const el = document.createElementNS(SVG_NS, tag);
+
+    for (const [key, value] of Object.entries(attrs)) {
+
+        el.setAttribute(key, value);
+
+    }
+
+    return el;
+
+}
+
+
+function tween(duration, update) {
+
+    return new Promise((resolve, reject) => {
+
+        if (reducedMotion()) duration = 0;
+
+        let start;
+
+        function frame(time) {
+
+            try {
+
+                if (start === undefined) start = time;
+
+                const p = duration === 0
+
+                    ? 1
+
+                    : Math.min((time - start) / duration, 1);
+
+                update(p);
+
+                if (p < 1) {
+
+                    requestAnimationFrame(frame);
+
+                } else {
+
+                    resolve();
+
+                }
+
+            } catch (error) {
+
+                reject(error);
+
+            }
+
+        }
+
+        requestAnimationFrame(frame);
 
     });
 
 }
 
 
-function reducedMotion() {
-
-    return window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-}
+const ease = p => p * p * (3 - 2 * p);
 
 
-function createSVGElement(tag, attributes = {}) {
-
-    const element = document.createElementNS(
-        SVG_NS,
-        tag
-    );
-
-    for (const [name, value] of Object.entries(attributes)) {
-
-        element.setAttribute(name, value);
-
-    }
-
-    return element;
-
-}
-
-
-/* =========================================
-   03. ARMAZENAMENTO LOCAL
-========================================= */
+// =========================================
+// 03. ARMAZENAMENTO E PARTICIPANTES
+// =========================================
 
 function load() {
 
@@ -161,7 +203,9 @@ function save() {
     } catch (error) {
 
         $("notice").textContent =
+
             "Não foi possível salvar os dados. " +
+
             "Exporte os resultados antes de fechar.";
 
         console.error(error);
@@ -173,30 +217,22 @@ function save() {
 }
 
 
-/* =========================================
-   04. PARTICIPANTES DISPONÍVEIS
-========================================= */
-
 function available() {
 
     const used = new Set(
-
-        state.winners.map(person => person.id)
-
+        state.winners.map(p => p.id)
     );
 
     return state.people.filter(
-
-        person => !used.has(person.id)
-
+        p => !used.has(p.id)
     );
 
 }
 
 
-/* =========================================
-   05. CRIAR REGISTRO VISUAL
-========================================= */
+// =========================================
+// CRIAR REGISTROS VISUAIS
+// =========================================
 
 function entry(person, index) {
 
@@ -228,15 +264,9 @@ function entry(person, index) {
         "Matrícula: " + person.id;
 
 
-    details.append(
-        name,
-        registration
-    );
+    details.append(name, registration);
 
-    element.append(
-        number,
-        details
-    );
+    element.append(number, details);
 
     return element;
 
@@ -256,13 +286,13 @@ function emptyMessage(text) {
 }
 
 
-/* =========================================
-   06. ATUALIZAR INTERFACE
-========================================= */
+// =========================================
+// ATUALIZAR INTERFACE
+// =========================================
 
 function render() {
 
-    const availablePeople = available();
+    const people = available();
 
 
     // INDICADORES
@@ -271,7 +301,7 @@ function render() {
         state.people.length;
 
     $("remaining").textContent =
-        availablePeople.length;
+        people.length;
 
     $("count").textContent =
         state.winners.length;
@@ -280,51 +310,42 @@ function render() {
     // BOTÃO DO SORTEIO
 
     $("draw").disabled =
-        busy || availablePeople.length === 0;
+        busy || people.length === 0;
 
 
-    if (busy) {
+    $("draw").textContent = busy
 
-        $("draw").textContent = "Sorteando...";
+        ? "Sorteando..."
 
-    } else if (
-        availablePeople.length === 0 &&
-        state.people.length > 0
-    ) {
+        : (
+            !people.length && state.people.length
 
-        $("draw").textContent = "Sorteio concluído";
+                ? "Sorteio concluído"
 
-    } else if (state.winners.length > 0) {
+                : state.winners.length
 
-        $("draw").textContent =
-            "Sortear próximo participante";
+                    ? "Sortear próximo participante"
 
-    } else {
-
-        $("draw").textContent =
-            "Sortear participante";
-
-    }
+                    : "Sortear participante"
+        );
 
 
-    // BLOQUEAR ALTERAÇÕES DURANTE O SORTEIO
+    // BLOQUEAR COMANDOS DURANTE O SORTEIO
 
-    const controls = [
+    for (const id of [
         "add",
         "import",
         "reset",
         "clear"
-    ];
-
-    controls.forEach(id => {
+    ]) {
 
         $(id).disabled = busy;
 
-    });
+    }
 
 
     $("export").disabled =
-        busy || state.winners.length === 0;
+        busy || !state.winners.length;
 
 
     // HISTÓRICO
@@ -334,14 +355,10 @@ function render() {
     history.replaceChildren();
 
 
-    if (state.winners.length === 0) {
+    if (!state.winners.length) {
 
         history.append(
-
-            emptyMessage(
-                "Nenhum ganhador ainda."
-            )
-
+            emptyMessage("Nenhum ganhador ainda.")
         );
 
     } else {
@@ -349,15 +366,10 @@ function render() {
         state.winners
             .slice()
             .reverse()
-            .forEach((person, index) => {
+            .forEach((p, i) => {
 
                 history.append(
-
-                    entry(
-                        person,
-                        state.winners.length - index
-                    )
-
+                    entry(p, state.winners.length - i)
                 );
 
             });
@@ -373,17 +385,15 @@ function render() {
         .toLocaleLowerCase("pt-BR");
 
 
-    const filtered = availablePeople.filter(person => {
+    const filtered = people.filter(p =>
 
-        const text = (
+        (p.name + " " + p.id)
 
-            person.name + " " + person.id
+            .toLocaleLowerCase("pt-BR")
 
-        ).toLocaleLowerCase("pt-BR");
+            .includes(query)
 
-        return text.includes(query);
-
-    });
+    );
 
 
     const list = $("list");
@@ -391,27 +401,19 @@ function render() {
     list.replaceChildren();
 
 
-    if (filtered.length === 0) {
+    if (!filtered.length) {
 
         list.append(
-
-            emptyMessage(
-                "Nenhum participante disponível."
-            )
-
+            emptyMessage("Nenhum participante disponível.")
         );
 
     } else {
 
-        filtered
-            .slice(0, 150)
-            .forEach((person, index) => {
+        filtered.slice(0, 150).forEach((p, i) => {
 
-                list.append(
-                    entry(person, index + 1)
-                );
+            list.append(entry(p, i + 1));
 
-            });
+        });
 
     }
 
@@ -422,11 +424,9 @@ function render() {
 
             emptyMessage(
 
-                "Exibindo 150 de " +
+                `Exibindo 150 de ${filtered.length} ` +
 
-                filtered.length +
-
-                " participantes. Utilize a busca."
+                "participantes. Utilize a busca."
 
             )
 
@@ -435,26 +435,22 @@ function render() {
     }
 
 
-    // MENSAGEM INICIAL
+    if (!busy && !state.winners.length) {
 
-    if (!busy && state.winners.length === 0) {
+        $("hint").textContent = people.length
 
-        $("hint").textContent =
+            ? "Tudo pronto. Boa sorte a todos!"
 
-            availablePeople.length > 0
-
-                ? "Tudo pronto. Boa sorte a todos!"
-
-                : "Cadastre os participantes para começar.";
+            : "Cadastre os participantes para começar.";
 
     }
 
 }
 
 
-/* =========================================
-   07. INTERPRETAR ARQUIVO CSV
-========================================= */
+// =========================================
+// 04. IMPORTAÇÃO CSV / TXT / EXCEL
+// =========================================
 
 function parseLine(line, separator) {
 
@@ -467,15 +463,12 @@ function parseLine(line, separator) {
 
     for (let i = 0; i < line.length; i++) {
 
-        const character = line[i];
+        const char = line[i];
 
 
-        if (character === '"') {
+        if (char === '"') {
 
-            if (
-                quoted &&
-                line[i + 1] === '"'
-            ) {
+            if (quoted && line[i + 1] === '"') {
 
                 value += '"';
 
@@ -488,7 +481,7 @@ function parseLine(line, separator) {
             }
 
         } else if (
-            character === separator &&
+            char === separator &&
             !quoted
         ) {
 
@@ -498,18 +491,14 @@ function parseLine(line, separator) {
 
         } else {
 
-            value += character;
+            value += char;
 
         }
 
     }
 
 
-    if (quoted) {
-
-        return [];
-
-    }
+    if (quoted) return [];
 
 
     result.push(value.trim());
@@ -519,23 +508,13 @@ function parseLine(line, separator) {
 }
 
 
-/* =========================================
-   08. IMPORTAR PARTICIPANTES
-========================================= */
-
 function add(text) {
 
-    if (busy) {
-
-        return;
-
-    }
+    if (busy) return;
 
 
     const existing = new Set(
-
-        state.people.map(person => person.id)
-
+        state.people.map(p => p.id)
     );
 
 
@@ -546,20 +525,11 @@ function add(text) {
     let invalid = 0;
 
 
-    const lines = text
-
+    for (const line of text
         .replace(/^\uFEFF/, "")
+        .split(/\r?\n/)) {
 
-        .split(/\r?\n/);
-
-
-    for (const line of lines) {
-
-        if (!line.trim()) {
-
-            continue;
-
-        }
+        if (!line.trim()) continue;
 
 
         const separator = line.includes("\t")
@@ -573,11 +543,7 @@ function add(text) {
                 : ",";
 
 
-        const parts = parseLine(
-            line,
-            separator
-        );
-
+        const parts = parseLine(line, separator);
 
         const [id, name] = parts;
 
@@ -599,11 +565,7 @@ function add(text) {
 
         // VALIDAR DADOS
 
-        if (
-            !id ||
-            !name ||
-            parts.length !== 2
-        ) {
+        if (!id || !name || parts.length !== 2) {
 
             invalid++;
 
@@ -612,7 +574,7 @@ function add(text) {
         }
 
 
-        // IMPEDIR MATRÍCULAS DUPLICADAS
+        // EVITAR DUPLICIDADES
 
         if (existing.has(id)) {
 
@@ -625,15 +587,7 @@ function add(text) {
 
         existing.add(id);
 
-
-        state.people.push({
-
-            id: id,
-
-            name: name
-
-        });
-
+        state.people.push({ id, name });
 
         added++;
 
@@ -654,28 +608,16 @@ function add(text) {
     render();
 
 
-    if (added > 0) {
-
-        $("source").value = "";
-
-    }
+    if (added) $("source").value = "";
 
 }
 
-
-/* =========================================
-   09. IMPORTAR ARQUIVO
-========================================= */
 
 async function importFile(event) {
 
     const file = event.target.files[0];
 
-    if (!file) {
-
-        return;
-
-    }
+    if (!file) return;
 
 
     try {
@@ -703,6 +645,7 @@ async function importFile(event) {
     } catch (error) {
 
         $("notice").textContent =
+
             "Não foi possível importar o arquivo.";
 
         console.error(error);
@@ -716,9 +659,9 @@ async function importFile(event) {
 }
 
 
-/* =========================================
-   10. SORTEIO ALEATÓRIO
-========================================= */
+// =========================================
+// SORTEIO ALEATÓRIO
+// =========================================
 
 function random(maximum) {
 
@@ -741,9 +684,7 @@ function random(maximum) {
 
     const limit =
 
-        4294967296 -
-
-        (4294967296 % maximum);
+        4294967296 - (4294967296 % maximum);
 
 
     const array = new Uint32Array(1);
@@ -751,7 +692,7 @@ function random(maximum) {
 
     do {
 
-        window.crypto.getRandomValues(array);
+        crypto.getRandomValues(array);
 
     } while (array[0] >= limit);
 
@@ -760,14 +701,109 @@ function random(maximum) {
 
 }
 
+// Embaralha os números utilizando Fisher-Yates
+function shuffleNumbers(numbers) {
+    for (let i = numbers.length - 1; i > 0; i--) {
+        const j = random(i + 1);
 
-/* =========================================
-   11. DESENHAR UM PÉ DE CANA
-========================================= */
+        [numbers[i], numbers[j]] = [
+            numbers[j],
+            numbers[i]
+        ];
+    }
+
+    return numbers;
+}
+
+// Distribui os números entre os participantes
+function assignDrawNumbers() {
+    const total = state.people.length;
+
+    // Cria os números de 1 até o total de participantes
+    const numbers = Array.from(
+        { length: total },
+        (_, index) => index + 1
+    );
+
+    const used = new Set();
+
+    // Verifica os números já atribuídos
+    const valid = state.people.every(person => {
+        const number = person.drawNumber;
+
+        if (number === undefined) return true;
+
+        if (
+            !Number.isInteger(number) ||
+            number < 1 ||
+            number > total ||
+            used.has(number)
+        ) {
+            return false;
+        }
+
+        used.add(number);
+        return true;
+    });
+
+    // Identifica participantes sem número
+    const missing = state.people.filter(
+        person => person.drawNumber === undefined
+    );
+
+    if (!valid || (!state.winners.length && missing.length)) {
+        // Nova distribuição completa
+        shuffleNumbers(numbers);
+
+        state.people.forEach((person, index) => {
+            person.drawNumber = numbers[index];
+        });
+
+    } else if (missing.length) {
+        // Distribui números para novos participantes
+        const remaining = shuffleNumbers(
+            numbers.filter(number => !used.has(number))
+        );
+
+        missing.forEach((person, index) => {
+            person.drawNumber = remaining[index];
+        });
+
+    } else {
+        return;
+    }
+
+    save();
+}
+
+// Sorteia um número e identifica o participante
+function drawByNumber(people) {
+    assignDrawNumbers();
+
+    const availableNumbers = people
+        .map(person => person.drawNumber)
+        .sort((a, b) => a - b);
+
+    const selectedNumber =
+        availableNumbers[random(availableNumbers.length)];
+
+    const winner = people.find(
+        person => person.drawNumber === selectedNumber
+    );
+
+    console.log("Número sorteado:", selectedNumber);
+    console.log("Participante sorteado:", winner);
+
+    return winner;
+}
+
+// =========================================
+// 05. DESENHAR O CANAVIAL
+// =========================================
 
 function createCane(index) {
 
-    const stalkColors = [
+    const stalks = [
 
         "#91B65D",
 
@@ -782,7 +818,7 @@ function createCane(index) {
     ];
 
 
-    const leafColors = [
+    const leaves = [
 
         "#638A48",
 
@@ -795,42 +831,33 @@ function createCane(index) {
     ];
 
 
-    const stalkColor =
+    const stalk =
+        stalks[index % stalks.length];
 
-        stalkColors[index % stalkColors.length];
+    const leaf =
+        leaves[index % leaves.length];
 
-
-    const leafColor =
-
-        leafColors[index % leafColors.length];
-
-
-    const leafLight =
-
-        leafColors[(index + 2) % leafColors.length];
+    const light =
+        leaves[(index + 2) % leaves.length];
 
 
     return `
 
+        <!-- CAULE -->
+
         <path
-            d="M-6 0
-               Q-7 -100 -4 -200
-               L-1 -295
-               H11
-               L8 -200
+            d="M-6 0 Q-7 -100 -4 -200
+               L-1 -295 H11 L8 -200
                Q5 -100 6 0 Z"
-            fill="${stalkColor}"
+            fill="${stalk}"
         />
 
         <path
-            d="M-6 0
-               Q-7 -100 -4 -200
-               L-1 -295
-               H3
-               L0 -200
+            d="M-6 0 Q-7 -100 -4 -200
+               L-1 -295 H3 L0 -200
                Q-3 -100 -2 0 Z"
             fill="#456C35"
-            opacity="0.55"
+            opacity=".55"
         />
 
         <path
@@ -845,13 +872,16 @@ function createCane(index) {
             stroke-width="3"
         />
 
+
+        <!-- FOLHAS ESQUERDAS -->
+
         <g class="cane-leaves">
 
             <path
                 d="M5 -275
                    Q-32 -325 -60 -304
                    Q-30 -298 5 -254 Z"
-                fill="${leafColor}"
+                fill="${leaf}"
             />
 
             <path
@@ -865,7 +895,7 @@ function createCane(index) {
                 d="M2 -158
                    Q-42 -212 -61 -189
                    Q-28 -179 2 -140 Z"
-                fill="${leafColor}"
+                fill="${leaf}"
             />
 
             <path
@@ -882,11 +912,13 @@ function createCane(index) {
                 fill="none"
                 stroke="#D5E4A0"
                 stroke-width="1"
-                opacity="0.55"
+                opacity=".55"
             />
 
         </g>
 
+
+        <!-- FOLHAS DIREITAS -->
 
         <g class="cane-leaves">
 
@@ -894,7 +926,7 @@ function createCane(index) {
                 d="M7 -260
                    Q40 -318 62 -296
                    Q36 -282 7 -239 Z"
-                fill="${leafLight}"
+                fill="${light}"
             />
 
             <path
@@ -908,7 +940,7 @@ function createCane(index) {
                 d="M4 -140
                    Q44 -197 61 -173
                    Q31 -163 4 -120 Z"
-                fill="${leafLight}"
+                fill="${light}"
             />
 
             <path
@@ -925,7 +957,7 @@ function createCane(index) {
                 fill="none"
                 stroke="#D5E4A0"
                 stroke-width="1"
-                opacity="0.55"
+                opacity=".55"
             />
 
         </g>
@@ -935,9 +967,9 @@ function createCane(index) {
 }
 
 
-/* =========================================
-   12. CONSTRUIR O CANAVIAL
-========================================= */
+// =========================================
+// CONSTRUIR O CANAVIAL
+// =========================================
 
 function createField() {
 
@@ -950,19 +982,19 @@ function createField() {
 
     const heights = [
 
-        0.72,
+        .72,
 
-        0.95,
+        .95,
 
-        0.82,
+        .82,
 
-        1.00,
+        1,
 
-        0.65,
+        .65,
 
-        0.88,
+        .88,
 
-        0.55
+        .55
 
     ];
 
@@ -971,32 +1003,23 @@ function createField() {
 
         for (let i = 0; i < CANES_PER_SIDE; i++) {
 
-            const index =
-
-                side * CANES_PER_SIDE + i;
+            const index = side * CANES_PER_SIDE + i;
 
 
-            const spacing =
+            const x =
 
-                210 / Math.max(1, CANES_PER_SIDE - 1);
+                (side === 0 ? 15 : 775) +
 
-
-            const x = side === 0
-
-                ? 15 + i * spacing
-
-                : 775 + i * spacing;
-
-
-            const height =
-
-                heights[i % heights.length];
+                i * 210 / Math.max(1, CANES_PER_SIDE - 1);
 
 
             const wrapper = createSVGElement("g", {
 
                 transform:
-                    `translate(${x} 393) scale(${height})`
+
+                    `translate(${x} 393) ` +
+
+                    `scale(${heights[i % heights.length]})`
 
             });
 
@@ -1012,7 +1035,7 @@ function createField() {
 
                 "--grow-delay",
 
-                `${(i % 5) * 0.13}s`
+                `${(i % 5) * .13}s`
 
             );
 
@@ -1021,7 +1044,7 @@ function createField() {
 
                 "--plant-opacity",
 
-                i % 2 === 0 ? "0.85" : "0.98"
+                i % 2 === 0 ? ".85" : ".98"
 
             );
 
@@ -1030,7 +1053,7 @@ function createField() {
 
                 "--wind-duration",
 
-                `${2.5 + (i % 4) * 0.35}s`
+                `${2.5 + (i % 4) * .35}s`
 
             );
 
@@ -1039,7 +1062,7 @@ function createField() {
 
                 "--wind-delay",
 
-                `${-i * 0.4}s`
+                `${-i * .4}s`
 
             );
 
@@ -1056,7 +1079,7 @@ function createField() {
 
                 element: plant,
 
-                x: x
+                x
 
             });
 
@@ -1067,9 +1090,9 @@ function createField() {
 }
 
 
-/* =========================================
-   13. CONSTRUIR RODAS DO CAMINHÃO
-========================================= */
+// =========================================
+// CONSTRUIR RODAS DO CAMINHÃO
+// =========================================
 
 function createTruckWheels() {
 
@@ -1078,22 +1101,7 @@ function createTruckWheels() {
     container.replaceChildren();
 
 
-    const positions = [
-
-        38,
-
-        80,
-
-        270,
-
-        310,
-
-        414
-
-    ];
-
-
-    for (const x of positions) {
+    for (const x of [38, 80, 270, 310, 414]) {
 
         const wrapper = createSVGElement("g", {
 
@@ -1151,15 +1159,9 @@ function createTruckWheels() {
 }
 
 
-/* =========================================
-   14. CONTROLAR ESTADO DO CANAVIAL
-
-   Estados possíveis:
-
-   empty = vazio
-   grown = crescido
-   cut   = cortado
-========================================= */
+// =========================================
+// CONTROLAR ESTADO DO CANAVIAL
+// =========================================
 
 function setField(status, immediate = false) {
 
@@ -1184,27 +1186,22 @@ function setField(status, immediate = false) {
 
     for (const plant of plants) {
 
-        plant.element.classList.remove(
+        plant.element.classList.toggle(
 
             "grown",
 
-            "cut"
+            status === "grown"
 
         );
 
 
-        if (status === "grown") {
+        plant.element.classList.toggle(
 
-            plant.element.classList.add("grown");
+            "cut",
 
-        }
+            status === "cut"
 
-
-        if (status === "cut") {
-
-            plant.element.classList.add("cut");
-
-        }
+        );
 
     }
 
@@ -1220,9 +1217,404 @@ function setField(status, immediate = false) {
 }
 
 
-/* =========================================
-   15. POSICIONAR VEÍCULOS
-========================================= */
+// =========================================
+// 06. NOVO CENÁRIO: BALANÇA E SONDA
+//
+// Criado diretamente pelo JavaScript.
+// Não exige alterações no HTML ou CSS.
+// =========================================
+
+function createScaleStation() {
+
+    const scene = $("agricultureScene");
+
+
+    const station = createSVGElement("g", {
+
+        id: "scaleStation",
+
+        visibility: "hidden"
+
+    });
+
+
+    station.innerHTML = `
+
+        <!-- =================================
+             PLATAFORMA E RAMPAS DA BALANÇA
+        ================================== -->
+
+        <path
+            d="M100 400
+               L235 390
+               H765
+               L900 400
+               Z"
+            fill="#828D95"
+            stroke="#26323D"
+            stroke-width="2"
+        />
+
+        <rect
+            x="235"
+            y="390"
+            width="530"
+            height="10"
+            rx="2"
+            fill="#4C5964"
+        />
+
+        <path
+            d="M240 392 H760"
+            stroke="#D6BC61"
+            stroke-width="3"
+            stroke-dasharray="18 9"
+        />
+
+
+        <!-- =================================
+             ESTRUTURA DA SONDA DE AMOSTRAGEM
+        ================================== -->
+
+        <path
+            d="M205 390 V188 H438"
+            fill="none"
+            stroke="#35434E"
+            stroke-width="20"
+            stroke-linejoin="round"
+        />
+
+        <path
+            d="M205 390 V188 H438"
+            fill="none"
+            stroke="#A3B0B9"
+            stroke-width="12"
+            stroke-linejoin="round"
+        />
+
+        <path
+            d="M205 247 L270 188"
+            stroke="#A3B0B9"
+            stroke-width="8"
+        />
+
+
+        <!-- BASE DA ESTRUTURA -->
+
+        <rect
+            x="185"
+            y="383"
+            width="40"
+            height="7"
+            rx="2"
+            fill="#35434E"
+        />
+
+
+        <!-- SUPORTE SUPERIOR DA SONDA -->
+
+        <rect
+            x="418"
+            y="179"
+            width="40"
+            height="18"
+            rx="4"
+            fill="#D8B64B"
+            stroke="#67582D"
+            stroke-width="2"
+        />
+
+
+        <!-- =================================
+             PAINEL DIGITAL DE PESAGEM
+        ================================== -->
+
+        <rect
+            x="793"
+            y="337"
+            width="12"
+            height="56"
+            fill="#697681"
+        />
+
+        <rect
+            x="716"
+            y="275"
+            width="166"
+            height="63"
+            rx="7"
+            fill="#27313C"
+            stroke="#AAB7C1"
+            stroke-width="2"
+        />
+
+        <rect
+            x="722"
+            y="295"
+            width="154"
+            height="36"
+            rx="3"
+            fill="#101D25"
+        />
+
+
+        <!-- IDENTIFICAÇÃO DO PAINEL -->
+
+        <text
+            x="799"
+            y="289"
+            font-size="11"
+            font-weight="bold"
+            text-anchor="middle"
+            fill="#F0F3F5"
+        >
+            BALANÇA · SIMULAÇÃO
+        </text>
+
+
+        <!-- PESO DIGITAL -->
+
+        <text
+            id="scaleWeight"
+            x="799"
+            y="320"
+            font-family="monospace"
+            font-size="20"
+            font-weight="bold"
+            text-anchor="middle"
+            fill="#8DE8A9"
+        >
+            -- kg
+        </text>
+
+
+        <!-- SINALIZADOR -->
+
+        <circle
+            id="scaleSignal"
+            cx="868"
+            cy="283"
+            r="3"
+            fill="#E5B74B"
+        />
+
+
+
+
+    `;
+
+
+    // ESTRUTURA ATRÁS DOS VEÍCULOS
+
+    scene.insertBefore(
+
+        station,
+
+        $("harvester")
+
+    );
+
+
+    // =====================================
+    // SONDA MÓVEL
+    // =====================================
+
+    const sampler = createSVGElement("g", {
+
+        id: "sampleStation",
+
+        visibility: "hidden"
+
+    });
+
+
+    sampler.innerHTML = `
+
+        <!-- CILINDRO HIDRÁULICO -->
+
+        <rect
+            x="426"
+            y="196"
+            width="24"
+            height="46"
+            rx="4"
+            fill="#75848E"
+            stroke="#35434E"
+            stroke-width="2"
+        />
+
+        <path
+            d="M430 200 V238"
+            stroke="#CAD4DA"
+            stroke-width="3"
+        />
+
+
+        <!-- HASTE TELESCÓPICA -->
+
+        <rect
+            id="sampleRod"
+            x="434"
+            y="222"
+            width="8"
+            height="26"
+            rx="2"
+            fill="#DCE4E8"
+            stroke="#64737C"
+            stroke-width="1"
+        />
+
+
+        <!-- PONTA DA SONDA -->
+
+        <g id="sampleProbe">
+
+            <path
+                d="M432 244
+                   H444
+                   V254
+                   L438 260
+                   L432 254
+                   Z"
+                fill="#AAB7C1"
+                stroke="#475760"
+                stroke-width="2"
+            />
+
+
+            <!-- AMOSTRA COLETADA -->
+
+            <rect
+                id="sampleMaterial"
+                x="435"
+                y="246"
+                width="6"
+                height="7"
+                fill="#B6C67A"
+                visibility="hidden"
+            />
+
+        </g>
+
+
+        <g id="sampleDone" visibility="hidden"></g>
+
+    `;
+
+
+    // SONDA À FRENTE DA CARGA DO CAMINHÃO
+
+    scene.appendChild(sampler);
+
+}
+
+
+// =========================================
+// OCULTAR E RESTAURAR A BALANÇA
+// =========================================
+
+function hideScaleStation() {
+
+    $("scaleStation").setAttribute(
+
+        "visibility",
+
+        "hidden"
+
+    );
+
+
+    $("sampleStation").setAttribute(
+
+        "visibility",
+
+        "hidden"
+
+    );
+
+
+    $("sampleProbe").setAttribute(
+
+        "transform",
+
+        "translate(0 0)"
+
+    );
+
+
+    $("sampleRod").setAttribute(
+
+        "height",
+
+        "26"
+
+    );
+
+
+    $("sampleMaterial").setAttribute(
+
+        "visibility",
+
+        "hidden"
+
+    );
+
+
+    $("sampleDone").setAttribute(
+
+        "visibility",
+
+        "hidden"
+
+    );
+
+
+    $("scaleWeight").textContent = "-- kg";
+
+
+    $("scaleSignal").setAttribute(
+
+        "fill",
+
+        "#E5B74B"
+
+    );
+
+}
+
+
+// =========================================
+// EXIBIR BALANÇA E SONDA
+// =========================================
+
+function showScaleStation() {
+
+    hideScaleStation();
+
+
+    $("scaleStation").setAttribute(
+
+        "visibility",
+
+        "visible"
+
+    );
+
+
+    $("sampleStation").setAttribute(
+
+        "visibility",
+
+        "visible"
+
+    );
+
+}
+
+
+// =========================================
+// 07. CONTROLE DE CENÁRIO E MOVIMENTAÇÃO
+// =========================================
 
 function setVehiclePosition(vehicle, x, y) {
 
@@ -1236,6 +1628,10 @@ function setVehiclePosition(vehicle, x, y) {
 
 }
 
+
+// =========================================
+// OCULTAR VEÍCULOS
+// =========================================
 
 function hideVehicles() {
 
@@ -1298,19 +1694,19 @@ function hideVehicles() {
 
     $("dustLayer").replaceChildren();
 
+
+    hideScaleStation();
+
 }
 
 
-/* =========================================
-   16. LIMPAR CENÁRIO
-========================================= */
+// =========================================
+// LIMPAR CENÁRIO
+// =========================================
 
 function resetScene() {
 
-    const stage = $("stage");
-
-
-    stage.classList.remove(
+    $("stage").classList.remove(
 
         "celebrating",
 
@@ -1323,19 +1719,17 @@ function resetScene() {
 
     hideVehicles();
 
+
     setField("empty", true);
 
 }
 
 
-/* =========================================
-   17. MOVIMENTAR VEÍCULOS
+// =========================================
+// MOVIMENTAR VEÍCULOS
+// =========================================
 
-   A movimentação utiliza as coordenadas
-   fixas do SVG, não a largura da janela.
-========================================= */
-
-function moveVehicle(
+async function moveVehicle(
 
     vehicle,
 
@@ -1351,135 +1745,72 @@ function moveVehicle(
 
 ) {
 
-    return new Promise((resolve, reject) => {
+    setVehiclePosition(
 
-        let start = null;
+        vehicle,
 
+        fromX,
 
-        if (reducedMotion()) {
+        y
 
-            duration = 0;
-
-        }
-
-
-        setVehiclePosition(
-            vehicle,
-            fromX,
-            y
-        );
+    );
 
 
-        vehicle.classList.add(
+    vehicle.classList.add(
 
-            "visible",
+        "visible",
 
-            "moving"
+        "moving"
 
-        );
-
-
-        function frame(time) {
-
-            try {
-
-                if (start === null) {
-
-                    start = time;
-
-                }
+    );
 
 
-                const progress = duration === 0
+    try {
 
-                    ? 1
+        await tween(duration, p => {
 
-                    : Math.min(
+            const x =
 
-                        (time - start) / duration,
+                fromX +
 
-                        1
-
-                    );
+                (toX - fromX) * ease(p);
 
 
-                // ACELERAÇÃO E DESACELERAÇÃO
+            setVehiclePosition(
 
-                const movement =
+                vehicle,
 
-                    progress *
+                x,
 
-                    progress *
+                y
 
-                    (3 - 2 * progress);
-
-
-                const x =
-
-                    fromX +
-
-                    (toX - fromX) * movement;
+            );
 
 
-                setVehiclePosition(
+            if (onFrame) {
 
-                    vehicle,
-
-                    x,
-
-                    y
-
-                );
-
-
-                if (typeof onFrame === "function") {
-
-                    onFrame(x, progress);
-
-                }
-
-
-                if (progress < 1) {
-
-                    requestAnimationFrame(frame);
-
-                } else {
-
-                    vehicle.classList.remove("moving");
-
-                    resolve();
-
-                }
-
-            } catch (error) {
-
-                vehicle.classList.remove("moving");
-
-                reject(error);
+                onFrame(x, p);
 
             }
 
-        }
+        });
 
+    } finally {
 
-        requestAnimationFrame(frame);
+        vehicle.classList.remove("moving");
 
-    });
+    }
 
 }
 
 
-/* =========================================
-   18. POEIRA DOS VEÍCULOS
-========================================= */
+// =========================================
+// POEIRA DOS VEÍCULOS
+// =========================================
 
 function createDust(x, y = 389) {
 
-    if (reducedMotion()) {
-
-        return;
-
-    }
+    if (reducedMotion()) return;
 
 
     const particle = createSVGElement("circle", {
@@ -1508,6 +1839,15 @@ function createDust(x, y = 389) {
 
     );
 
+
+    setTimeout(
+
+        () => particle.remove(),
+
+        1500
+
+    );
+
 }
 
 
@@ -1527,46 +1867,36 @@ function vehicleDust(x) {
 }
 
 
-/* =========================================
-   19. ANIMAÇÃO 1
-
-   CRESCIMENTO DA CANA
-========================================= */
+// =========================================
+// 08. PRIMEIRA ETAPA
+//
+// CRESCIMENTO DA CANA
+// =========================================
 
 async function growCane() {
 
     hideVehicles();
 
 
-    // GARANTIR QUE O CAMPO COMECE VAZIO
-
     setField("empty", true);
 
-
-    // PERMITIR QUE O NAVEGADOR ATUALIZE O SVG
 
     $("agricultureScene").getBoundingClientRect();
 
 
-    // CRESCER TODAS AS CANAS
-
     setField("grown");
 
 
-    if (!reducedMotion()) {
-
-        await sleep(GROW_DURATION);
-
-    }
+    await pause(GROW_DURATION);
 
 }
 
 
-/* =========================================
-   20. ANIMAÇÃO 2
-
-   COLHEITA DA CANA
-========================================= */
+// =========================================
+// 09. SEGUNDA ETAPA
+//
+// COLHEITA DA CANA
+// =========================================
 
 async function harvestCane() {
 
@@ -1575,12 +1905,8 @@ async function harvestCane() {
     const harvester = $("harvester");
 
 
-    // LIMPAR SOMENTE OS VEÍCULOS
-
     hideVehicles();
 
-
-    // GARANTIR QUE EXISTE CANA CRESCIDA
 
     setField("grown", true);
 
@@ -1589,17 +1915,19 @@ async function harvestCane() {
 
 
     $("status").textContent =
+
         "COLHENDO CONQUISTAS...";
 
 
     $("hint").textContent =
+
         "A próxima conquista está por vir.";
 
 
     harvester.classList.add("cutting");
 
 
-    // A COLHEDORA VAI DA DIREITA PARA A ESQUERDA
+    // COLHEDORA DA DIREITA PARA A ESQUERDA
 
     await moveVehicle(
 
@@ -1613,16 +1941,14 @@ async function harvestCane() {
 
         HARVEST_DURATION,
 
-        (x) => {
-
-            // POSIÇÃO DO DISCO DE CORTE
+        x => {
 
             const cuttingPosition =
 
-                x + 26 * 0.85;
+                x + 26 * .85;
 
 
-            // CORTAR CADA CANA INDIVIDUALMENTE
+            // CORTE INDIVIDUAL DAS CANAS
 
             for (const plant of plants) {
 
@@ -1645,7 +1971,7 @@ async function harvestCane() {
             }
 
 
-            // POEIRA DAS ESTEIRAS
+            // POEIRA DA COLHEDORA
 
             if (x > -220 && x < 1000) {
 
@@ -1658,8 +1984,6 @@ async function harvestCane() {
     );
 
 
-    // A COLHEDORA SAI COMPLETAMENTE DO PALCO
-
     harvester.classList.remove(
 
         "visible",
@@ -1670,8 +1994,6 @@ async function harvestCane() {
 
     );
 
-
-    // GARANTIR QUE TODAS AS CANAS ESTÃO CORTADAS
 
     setField("cut", true);
 
@@ -1684,13 +2006,13 @@ async function harvestCane() {
 }
 
 
-/* =========================================
-   21. TRANSFERÊNCIA DA CANA
+// =========================================
+// 10. TERCEIRA ETAPA
+//
+// CARREGAMENTO DO CAMINHÃO
+// =========================================
 
-   PREENCHE A CARROCERIA PROGRESSIVAMENTE
-========================================= */
-
-function transferCane(duration) {
+async function transferCane(duration) {
 
     const harvester = $("harvester");
 
@@ -1699,148 +2021,80 @@ function transferCane(duration) {
     const load = $("truckLoad");
 
 
-    if (reducedMotion()) {
+    transfer.classList.add("active");
 
-        load.style.transform = "scaleY(1)";
+    harvester.classList.add("transferring");
 
-        return Promise.resolve();
+
+    const sourceX = 110 + 306 * .85;
+
+    const sourceY = MACHINE_Y + 39 * .85;
+
+    const targetX = 335 + 115 * .95;
+
+
+    try {
+
+        await tween(duration, p => {
+
+            // AUMENTAR O VOLUME DA CARGA
+
+            load.style.transform = `scaleY(${p})`;
+
+
+            // ALTURA DA CANA NA CARROCERIA
+
+            const targetY =
+
+                TRUCK_Y + (125 - p * 83) * .95;
+
+
+            // TRAJETÓRIA DA CANA PICADA
+
+            const path =
+
+                `M ${sourceX} ${sourceY} ` +
+
+                `Q ${(sourceX + targetX) / 2} ` +
+
+                `${sourceY - 15} ` +
+
+                `${targetX} ${targetY}`;
+
+
+            $("caneStream").setAttribute(
+
+                "d",
+
+                path
+
+            );
+
+
+            $("caneStreamLight").setAttribute(
+
+                "d",
+
+                path
+
+            );
+
+        });
+
+    } finally {
+
+        transfer.classList.remove("active");
+
+        harvester.classList.remove("transferring");
 
     }
-
-
-    return new Promise((resolve, reject) => {
-
-        let start = null;
-
-
-        transfer.classList.add("active");
-
-        harvester.classList.add("transferring");
-
-
-        // COORDENADAS FIXAS DA TRANSFERÊNCIA
-
-        const sourceX = 110 + 306 * 0.85;
-
-        const sourceY = MACHINE_Y + 39 * 0.85;
-
-
-        const targetX = 335 + 115 * 0.95;
-
-
-        function frame(time) {
-
-            try {
-
-                if (start === null) {
-
-                    start = time;
-
-                }
-
-
-                const progress = Math.min(
-
-                    (time - start) / duration,
-
-                    1
-
-                );
-
-
-                // AUMENTAR A CARGA DO CAMINHÃO
-
-                load.style.transform =
-
-                    `scaleY(${progress})`;
-
-
-                // A CANA CAI MAIS ALTO
-                // CONFORME A CARGA AUMENTA
-
-                const targetY =
-
-                    TRUCK_Y +
-
-                    (125 - progress * 83) * 0.95;
-
-
-                const controlX =
-
-                    (sourceX + targetX) / 2;
-
-
-                const controlY =
-
-                    sourceY - 15;
-
-
-                const path =
-
-                    `M ${sourceX} ${sourceY} ` +
-
-                    `Q ${controlX} ${controlY} ` +
-
-                    `${targetX} ${targetY}`;
-
-
-                $("caneStream").setAttribute(
-
-                    "d",
-
-                    path
-
-                );
-
-
-                $("caneStreamLight").setAttribute(
-
-                    "d",
-
-                    path
-
-                );
-
-
-                if (progress < 1) {
-
-                    requestAnimationFrame(frame);
-
-                } else {
-
-                    transfer.classList.remove("active");
-
-                    harvester.classList.remove("transferring");
-
-                    resolve();
-
-                }
-
-            } catch (error) {
-
-                transfer.classList.remove("active");
-
-                harvester.classList.remove("transferring");
-
-                reject(error);
-
-            }
-
-        }
-
-
-        requestAnimationFrame(frame);
-
-    });
 
 }
 
 
-/* =========================================
-   22. ANIMAÇÃO 3
-
-   CARREGAMENTO DO CAMINHÃO
-========================================= */
+// =========================================
+// CARREGAMENTO COMPLETO DO CAMINHÃO
+// =========================================
 
 async function loadCaneTruck() {
 
@@ -1851,12 +2105,8 @@ async function loadCaneTruck() {
     const truck = $("caneTruck");
 
 
-    // LIMPAR VEÍCULOS ANTERIORES
-
     hideVehicles();
 
-
-    // O CANAVIAL CONTINUA CORTADO
 
     setField("cut", true);
 
@@ -1864,47 +2114,37 @@ async function loadCaneTruck() {
     stage.classList.add("working");
 
 
-    // POSIÇÕES DOS VEÍCULOS
-
-    const harvesterPosition = 110;
-
-    const truckPosition = 335;
-
-
-    // CARROCERIA COMEÇA VAZIA
-
-    $("truckLoad").style.transform = "scaleY(0)";
-
-
-    /* =====================================
-       PRIMEIRO: ENTRADA DA COLHEDORA
-    ====================================== */
+    // ENTRADA DA COLHEDORA
 
     $("status").textContent =
+
         "TRANSPORTE DA CANA";
 
 
     $("hint").textContent =
+
         "Posicionando a colhedora...";
 
 
-await moveVehicle(
-    harvester,
-    1050,
-    harvesterPosition,
-    MACHINE_Y,
-    800
-);
+    await moveVehicle(
+
+        harvester,
+
+        1050,
+
+        110,
+
+        MACHINE_Y,
+
+        800
+
+    );
 
 
-    /* =====================================
-       SEGUNDO: ENTRADA DO CAMINHÃO
-
-       O caminhão entra de ré para posicionar
-       a carreta sob a saída do elevador.
-    ====================================== */
+    // ENTRADA DO CAMINHÃO
 
     $("hint").textContent =
+
         "Posicionando o caminhão canavieiro...";
 
 
@@ -1917,7 +2157,7 @@ await moveVehicle(
 
         1100,
 
-        truckPosition,
+        335,
 
         TRUCK_Y,
 
@@ -1929,15 +2169,15 @@ await moveVehicle(
     truck.classList.remove("reversing");
 
 
-    /* =====================================
-       TERCEIRO: CARREGAMENTO
-    ====================================== */
+    // TRANSFERÊNCIA DA CANA
 
     $("status").textContent =
+
         "CARREGANDO A CANA...";
 
 
     $("hint").textContent =
+
         "Transferindo a matéria-prima para o caminhão.";
 
 
@@ -1948,30 +2188,25 @@ await moveVehicle(
     );
 
 
-    /* =====================================
-       QUARTO: CARREGAMENTO CONCLUÍDO
-    ====================================== */
+    // CARREGAMENTO CONCLUÍDO
 
     $("status").textContent =
+
         "CARREGAMENTO CONCLUÍDO";
 
 
     $("hint").textContent =
+
         "A cana está pronta para seguir até a indústria.";
 
 
-    if (!reducedMotion()) {
-
-        await sleep(200);
-
-    }
+    await pause(200);
 
 
-    /* =====================================
-       QUINTO: SAÍDA DO CAMINHÃO
-    ====================================== */
+    // SAÍDA DO CAMINHÃO
 
     $("hint").textContent =
+
         "Transportando a cana para a indústria...";
 
 
@@ -1979,7 +2214,7 @@ await moveVehicle(
 
         truck,
 
-        truckPosition,
+        335,
 
         1100,
 
@@ -1987,7 +2222,7 @@ await moveVehicle(
 
         TRUCK_EXIT_DURATION,
 
-        (x) => {
+        x => {
 
             if (x < 1000) {
 
@@ -2000,34 +2235,28 @@ await moveVehicle(
     );
 
 
-    truck.classList.remove(
+    truck.classList.remove("visible");
 
-        "visible",
 
-        "moving"
+    // SAÍDA DA COLHEDORA
+
+    await moveVehicle(
+
+        harvester,
+
+        110,
+
+        -320,
+
+        MACHINE_Y,
+
+        700
 
     );
 
 
-    /* =====================================
-       SEXTO: SAÍDA DA COLHEDORA
-    ====================================== */
-
-await moveVehicle(
-    harvester,
-    harvesterPosition,
-    -320,
-    MACHINE_Y,
-    700
-);
-
-
-    // NENHUM VEÍCULO PERMANECE NO PALCO
-
     hideVehicles();
 
-
-    // O CANAVIAL PERMANECE CORTADO
 
     setField("cut", true);
 
@@ -2037,9 +2266,283 @@ await moveVehicle(
 }
 
 
-/* =========================================
-   23. EXIBIR PARTICIPANTE
-========================================= */
+// =========================================
+// 11. QUARTA ETAPA
+//
+// PESAGEM + COLETA DE AMOSTRA
+// DURAÇÃO TOTAL: 5,3 SEGUNDOS
+// =========================================
+
+async function weighAndSample() {
+
+    const stage = $("stage");
+
+    const truck = $("caneTruck");
+
+
+    // RESTAURAR CENÁRIO
+
+    hideVehicles();
+
+
+    // O CAMINHÃO CHEGOU À INDÚSTRIA.
+    // NÃO EXISTE MAIS CANAVIAL NO CENÁRIO.
+
+    setField("empty", true);
+
+
+    stage.classList.add("working");
+
+
+    // EXIBIR BALANÇA E SONDA
+
+    showScaleStation();
+
+
+    // CAMINHÃO JÁ ESTÁ CARREGADO
+
+    $("truckLoad").style.transform = "scaleY(1)";
+
+
+    try {
+
+        /* =================================
+           PRIMEIRO: ENTRADA NA BALANÇA
+           DURAÇÃO: 1,2 SEGUNDOS
+        ================================== */
+
+        $("status").textContent =
+
+            "ENTRADA NA BALANÇA";
+
+
+        $("hint").textContent =
+
+            "Caminhão carregado chegando à indústria.";
+
+
+        await moveVehicle(
+
+            truck,
+
+            -480,
+
+            SCALE_X,
+
+            TRUCK_Y,
+
+            SCALE_ENTRY_DURATION
+
+        );
+
+
+        /* =================================
+           SEGUNDO: PESAGEM DO CAMINHÃO
+           DURAÇÃO: 0,8 SEGUNDOS
+        ================================== */
+
+        $("status").textContent =
+
+            "PESAGEM DO CAMINHÃO";
+
+
+        $("hint").textContent =
+
+            "Registrando o peso bruto da carga.";
+
+
+        await tween(SCALE_WEIGHT_DURATION, p => {
+
+            // PESO FICTÍCIO PARA A ANIMAÇÃO
+
+            const weight =
+
+                Math.round(68420 * p / 10) * 10;
+
+
+            $("scaleWeight").textContent =
+
+                weight.toLocaleString("pt-BR") +
+
+                " kg";
+
+        });
+
+
+        // SINAL VERDE APÓS PESAGEM
+
+        $("scaleSignal").setAttribute(
+
+            "fill",
+
+            "#8DE8A9"
+
+        );
+
+
+        /* =================================
+           TERCEIRO: COLETA DE AMOSTRA
+           DURAÇÃO: 2,2 SEGUNDOS
+        ================================== */
+
+        $("status").textContent =
+
+            "COLETA DE AMOSTRA";
+
+
+        $("hint").textContent =
+
+            "A sonda coleta uma amostra de cana.";
+
+
+        await tween(SAMPLE_DURATION, p => {
+
+            const ms = p * SAMPLE_DURATION;
+
+            let distance;
+
+
+            // 0,8 SEGUNDOS DESCENDO
+
+            if (ms < 800) {
+
+                distance =
+
+                    58 * ease(ms / 800);
+
+            }
+
+
+            // 0,6 SEGUNDOS COLETANDO
+
+            else if (ms < 1400) {
+
+                distance = 58;
+
+            }
+
+
+            // 0,8 SEGUNDOS SUBINDO
+
+            else {
+
+                distance =
+
+                    58 * (
+
+                        1 - ease(
+
+                            Math.min(
+
+                                (ms - 1400) / 800,
+
+                                1
+
+                            )
+
+                        )
+
+                    );
+
+            }
+
+
+            // MOVIMENTAR PONTA DA SONDA
+
+            $("sampleProbe").setAttribute(
+
+                "transform",
+
+                `translate(0 ${distance})`
+
+            );
+
+
+            // ESTENDER HASTE HIDRÁULICA
+
+            $("sampleRod").setAttribute(
+
+                "height",
+
+                26 + distance
+
+            );
+
+
+            // EXIBIR AMOSTRA APÓS COLETA
+
+            $("sampleMaterial").setAttribute(
+
+                "visibility",
+
+                ms >= 1400
+
+                    ? "visible"
+
+                    : "hidden"
+
+            );
+
+        });
+
+
+        // CONFIRMAÇÃO DA COLETA
+
+        $("sampleDone").setAttribute(
+
+            "visibility",
+
+            "visible"
+
+        );
+
+
+        $("status").textContent =
+
+            "AMOSTRA COLETADA";
+
+
+        $("hint").textContent =
+
+            "Caminhão liberado para seguir à descarga.";
+
+
+        /* =================================
+           QUARTO: SAÍDA DO CAMINHÃO
+           DURAÇÃO: 1,1 SEGUNDOS
+        ================================== */
+
+        await moveVehicle(
+
+            truck,
+
+            SCALE_X,
+
+            1100,
+
+            TRUCK_Y,
+
+            SCALE_EXIT_DURATION
+
+        );
+
+    } finally {
+
+        // OCULTAR VEÍCULOS E BALANÇA
+
+        hideVehicles();
+
+
+        stage.classList.remove("working");
+
+    }
+
+}
+
+
+// =========================================
+// 12. SORTEIO E COMEMORAÇÃO
+// =========================================
 
 function show(person) {
 
@@ -2055,9 +2558,9 @@ function show(person) {
 }
 
 
-/* =========================================
-   24. ANIMAÇÃO DOS NOMES
-========================================= */
+// =========================================
+// ALTERNÂNCIA DOS NOMES
+// =========================================
 
 async function animateNames(people, duration) {
 
@@ -2078,35 +2581,40 @@ async function animateNames(people, duration) {
         }
 
 
-        const temporaryPerson =
+        show(
 
-            people[random(people.length)];
+            people[random(people.length)]
 
-
-        show(temporaryPerson);
-
-
-        const progress = elapsed / duration;
+        );
 
 
         const delay =
 
-            55 + Math.pow(progress, 2.5) * 300;
+            55 +
+
+            Math.pow(elapsed / duration, 2.5) * 300;
 
 
-        await sleep(delay);
+        await sleep(
+
+            Math.min(
+
+                delay,
+
+                Math.max(0, duration - elapsed)
+
+            )
+
+        );
 
     }
 
 }
 
 
-/* =========================================
-   25. COMEMORAÇÃO DO GANHADOR
-
-   Esta função NÃO altera o canavial.
-   Esta função NÃO movimenta veículos.
-========================================= */
+// =========================================
+// COMEMORAÇÃO DO GANHADOR
+// =========================================
 
 function celebrate() {
 
@@ -2132,36 +2640,34 @@ function celebrate() {
 }
 
 
-/* =========================================
-   26. IDENTIFICAR ANIMAÇÃO DO SORTEIO
-
-   0 = Crescimento
-   1 = Colheita
-   2 = Carregamento
-========================================= */
+// =========================================
+// IDENTIFICAR ANIMAÇÃO
+//
+// 0 = Crescimento
+// 1 = Colheita
+// 2 = Carregamento
+// 3 = Pesagem e coleta de amostra
+// =========================================
 
 function getCurrentAnimation() {
 
-    return state.winners.length % 3;
+    return state.winners.length % 4;
 
 }
 
 
-/* =========================================
-   27. FINALIZAR SORTEIO
-========================================= */
+// =========================================
+// FINALIZAR SORTEIO
+// =========================================
 
 function finishDraw(person) {
 
-    state.winners.push({
-
-        id: person.id,
-
-        name: person.name,
-
-        time: new Date().toISOString()
-
-    });
+state.winners.push({
+    id: person.id,
+    name: person.name,
+    drawNumber: person.drawNumber,
+    time: new Date().toISOString()
+});
 
 
     const saved = save();
@@ -2171,16 +2677,15 @@ function finishDraw(person) {
 
 
     $("status").textContent =
+
         "PARABÉNS, VOCÊ GANHOU!";
 
 
-    $("hint").textContent =
+    $("hint").textContent = available().length
 
-        available().length === 0
+        ? "Mais uma conquista para celebrar."
 
-            ? "Todos os participantes foram sorteados!"
-
-            : "Mais uma conquista para celebrar.";
+        : "Todos os participantes foram sorteados!";
 
 
     if (!saved) {
@@ -2194,13 +2699,7 @@ function finishDraw(person) {
 
     $("announcement").textContent =
 
-        "Ganhador: " +
-
-        person.name +
-
-        ", matrícula " +
-
-        person.id;
+        `Ganhador: ${person.name}, matrícula ${person.id}`;
 
 
     celebrate();
@@ -2211,33 +2710,68 @@ function finishDraw(person) {
 }
 
 
-/* =========================================
-   28. REALIZAR SORTEIO
+// =========================================
+// EXECUTAR SORTEIO E ANIMAÇÃO JUNTOS
+// =========================================
 
-   Esta função executa apenas UMA etapa
-   agrícola por clique.
-========================================= */
+async function runTogether(
+
+    animation,
+
+    people,
+
+    duration
+
+) {
+
+    const results = await Promise.allSettled([
+
+        animation(),
+
+        animateNames(
+
+            people,
+
+            reducedMotion()
+
+                ? DRAW_DURATION
+
+                : duration
+
+        )
+
+    ]);
+
+
+    const failure = results.find(
+
+        r => r.status === "rejected"
+
+    );
+
+
+    if (failure) {
+
+        throw failure.reason;
+
+    }
+
+}
+
+
+// =========================================
+// REALIZAR SORTEIO
+// =========================================
 
 async function draw() {
 
-    if (busy) {
-
-        return;
-
-    }
+    if (busy) return;
 
 
     const people = available();
 
 
-    if (people.length === 0) {
-
-        return;
-
-    }
-
-
-    const stage = $("stage");
+    if (!people.length) return;
 
 
     let chosen;
@@ -2245,63 +2779,59 @@ async function draw() {
 
     try {
 
-        chosen = people[
-
-            random(people.length)
-
-        ];
+        chosen = drawByNumber(people);
+        
 
     } catch (error) {
 
-        alert("Não foi possível iniciar o sorteio.");
-
         console.error(error);
+
+        alert("Não foi possível iniciar o sorteio.");
 
         return;
 
     }
 
 
-    // IDENTIFICAR A ETAPA ANTES DE REGISTRAR
-
     const animation = getCurrentAnimation();
 
+    const stage = $("stage");
 
-    // BLOQUEAR TODOS OS CONTROLES
 
     busy = true;
 
+
     render();
 
-
-    // LIMPAR APENAS A COMEMORAÇÃO ANTERIOR
 
     stage.classList.remove("celebrating");
 
     stage.classList.add("drawing");
 
 
-    $("status").textContent = "SORTEANDO...";
+    $("status").textContent =
+
+        "SORTEANDO...";
 
 
     $("hint").textContent =
+
         "A próxima conquista pode ser sua.";
 
 
     try {
 
         /* =================================
-           SORTEIO 1: CRESCIMENTO DA CANA
+           SORTEIO 1: CRESCIMENTO
         ================================== */
 
         if (animation === 0) {
 
             resetScene();
 
+
             stage.classList.add("drawing");
 
-
-            // ALTERNAR NOMES
 
             await animateNames(
 
@@ -2312,12 +2842,8 @@ async function draw() {
             );
 
 
-            // REVELAR GANHADOR
-
             finishDraw(chosen);
 
-
-            // FAZER A CANA CRESCER
 
             await growCane();
 
@@ -2330,43 +2856,16 @@ async function draw() {
 
         else if (animation === 1) {
 
-            // EXECUTAR A COLHEITA E O SORTEIO
+            await runTogether(
 
-            const results = await Promise.allSettled([
+                harvestCane,
 
-                harvestCane(),
+                people,
 
-                animateNames(
-
-                    people,
-
-                    reducedMotion()
-
-                        ? DRAW_DURATION
-
-                        : HARVEST_DURATION
-
-                )
-
-            ]);
-
-
-            const error = results.find(
-
-                result => result.status === "rejected"
+                HARVEST_DURATION
 
             );
 
-
-            if (error) {
-
-                throw error.reason;
-
-            }
-
-
-            // REVELAR GANHADOR SOMENTE APÓS
-            // A COLHEDORA SAIR COMPLETAMENTE
 
             finishDraw(chosen);
 
@@ -2374,59 +2873,69 @@ async function draw() {
 
 
         /* =================================
-           SORTEIO 3: CAMINHÃO
+           SORTEIO 3: CARREGAMENTO
         ================================== */
 
         else if (animation === 2) {
 
-            const duration = reducedMotion()
+            const duration =
 
-                ? DRAW_DURATION
+                800 +
 
-                : 800 +
+                TRUCK_ENTRY_DURATION +
 
-                  TRUCK_ENTRY_DURATION +
+                TRUCK_LOADING_DURATION +
 
-                  TRUCK_LOADING_DURATION +
+                200 +
 
-                  200 +
+                TRUCK_EXIT_DURATION +
 
-                  TRUCK_EXIT_DURATION +
-
-                  700;
+                700;
 
 
-            const results = await Promise.allSettled([
+            await runTogether(
 
-                loadCaneTruck(),
+                loadCaneTruck,
 
-                animateNames(
+                people,
 
-                    people,
-
-                    duration
-
-                )
-
-            ]);
-
-
-            const error = results.find(
-
-                result => result.status === "rejected"
+                duration
 
             );
 
 
-            if (error) {
+            finishDraw(chosen);
 
-                throw error.reason;
-
-            }
+        }
 
 
-            // REVELAR GANHADOR APÓS O
-            // CARREGAMENTO E A SAÍDA DOS VEÍCULOS
+        /* =================================
+           SORTEIO 4: PESAGEM E AMOSTRAGEM
+        ================================== */
+
+        else {
+
+            const duration =
+
+                SCALE_ENTRY_DURATION +
+
+                SCALE_WEIGHT_DURATION +
+
+                SAMPLE_DURATION +
+
+                SCALE_EXIT_DURATION;
+
+
+            await runTogether(
+
+                weighAndSample,
+
+                people,
+
+                duration
+
+            );
+
 
             finishDraw(chosen);
 
@@ -2450,14 +2959,11 @@ async function draw() {
 
             "Ocorreu um erro durante o sorteio. " +
 
-            "O último resultado salvo foi preservado."
+            "O último resultado registrado foi preservado."
 
         );
 
     } finally {
-
-        // LIBERAR NOVO SORTEIO SOMENTE DEPOIS
-        // QUE A ANIMAÇÃO TERMINAR
 
         busy = false;
 
@@ -2478,9 +2984,9 @@ async function draw() {
 }
 
 
-/* =========================================
-   29. RESTAURAR TELA INICIAL
-========================================= */
+// =========================================
+// RESTAURAR TELA INICIAL
+// =========================================
 
 function idle() {
 
@@ -2488,18 +2994,22 @@ function idle() {
 
 
     $("status").textContent =
+
         "SORTEIO OFICIAL";
 
 
     $("ticket").textContent =
+
         "USINA ESTER";
 
 
     $("winner").textContent =
+
         "Quem será o próximo?";
 
 
     $("hint").textContent =
+
         "Tudo pronto. Boa sorte a todos!";
 
 
@@ -2508,61 +3018,57 @@ function idle() {
 }
 
 
-/* =========================================
-   30. RESTAURAR CENÁRIO SALVO
-========================================= */
+// =========================================
+// RESTAURAR CENÁRIO SALVO
+// =========================================
 
 function restoreScene() {
 
     idle();
 
 
-    if (state.winners.length === 0) {
-
-        return;
-
-    }
+    if (!state.winners.length) return;
 
 
-    const lastWinner =
+    show(
 
-        state.winners[state.winners.length - 1];
+        state.winners[state.winners.length - 1]
 
-
-    const lastAnimation =
-
-        (state.winners.length - 1) % 3;
-
-
-    // RESTAURAR ÚLTIMO GANHADOR
-
-    show(lastWinner);
+    );
 
 
     $("status").textContent =
+
         "ÚLTIMO GANHADOR";
 
 
-    $("hint").textContent =
+    $("hint").textContent = available().length
 
-        available().length > 0
+        ? "Pronto para o próximo sorteio."
 
-            ? "Pronto para o próximo sorteio."
-
-            : "Todos os participantes foram sorteados!";
+        : "Todos os participantes foram sorteados!";
 
 
-    // RESTAURAR APENAS O ESTADO FINAL
+    const last =
 
-    if (lastAnimation === 0) {
+        (state.winners.length - 1) % 4;
 
-        setField("grown", true);
 
-    } else {
+    setField(
 
-        setField("cut", true);
+        last === 0
 
-    }
+            ? "grown"
+
+            : last === 3
+
+                ? "empty"
+
+                : "cut",
+
+        true
+
+    );
 
 
     celebrate();
@@ -2570,74 +3076,54 @@ function restoreScene() {
 }
 
 
-/* =========================================
-   31. REINICIAR SORTEIO
-========================================= */
+// =========================================
+// 13. REINICIAR, LIMPAR E EXPORTAR
+// =========================================
 
 function resetDraw() {
-
-    if (busy) {
-
-        return;
-
-    }
-
-
-    const confirmed = confirm(
-
-        "Deseja reiniciar o sorteio?\n\n" +
-
-        "Todos os ganhadores voltarão para " +
-
-        "a lista de participantes disponíveis."
-
-    );
-
-
-    if (!confirmed) {
-
-        return;
-
-    }
-
+    if (
+        busy ||
+        !confirm(
+            "Deseja reiniciar o sorteio?\n\n" +
+            "Todos os ganhadores voltarão para a lista " +
+            "de participantes disponíveis."
+        )
+    ) return;
 
     state.winners = [];
 
+    // Remove os números da rodada anterior
+    state.people.forEach(person => {
+        delete person.drawNumber;
+    });
 
     save();
-
     idle();
-
     render();
-
 }
 
 
-/* =========================================
-   32. LIMPAR TODOS OS DADOS
-========================================= */
+// =========================================
+// LIMPAR TODOS OS DADOS
+// =========================================
 
 function clearData() {
 
-    if (busy) {
+    if (
 
-        return;
+        busy ||
 
-    }
+        !confirm(
 
+            "Deseja excluir todos os participantes " +
 
-    const confirmed = confirm(
+            "e resultados?\n\n" +
 
-        "Deseja excluir todos os participantes " +
+            "Essa operação não poderá ser desfeita."
 
-        "e resultados?\n\n" +
+        )
 
-        "Essa operação não poderá ser desfeita."
-
-    );
-
-
-    if (!confirmed) {
+    ) {
 
         return;
 
@@ -2665,17 +3151,13 @@ function clearData() {
 }
 
 
-/* =========================================
-   33. EXPORTAR RESULTADOS
-========================================= */
+// =========================================
+// EXPORTAR RESULTADOS
+// =========================================
 
 function exportResults() {
 
-    if (busy || state.winners.length === 0) {
-
-        return;
-
-    }
+    if (busy || !state.winners.length) return;
 
 
     function safe(value) {
@@ -2704,50 +3186,46 @@ function exportResults() {
         "\uFEFFOrdem;Matrícula;Nome completo;Data e hora\r\n";
 
 
-    const rows = state.winners.map(
+    const rows = state.winners.map((p, i) =>
 
-        (person, index) => {
+        [
 
-            return [
+            i + 1,
 
-                index + 1,
+            p.id,
 
-                person.id,
+            p.name,
 
-                person.name,
+            new Date(p.time).toLocaleString("pt-BR")
 
-                new Date(person.time)
+        ]
 
-                    .toLocaleString("pt-BR")
+            .map(safe)
 
-            ]
-
-                .map(safe)
-
-                .join(";");
-
-        }
+            .join(";")
 
     );
 
 
-    const csv =
+    const url = URL.createObjectURL(
 
-        header + rows.join("\r\n");
+        new Blob(
 
+            [
 
-    const blob = new Blob(
+                header + rows.join("\r\n")
 
-        [csv],
+            ],
 
-        {
-            type: "text/csv;charset=utf-8"
-        }
+            {
+
+                type: "text/csv;charset=utf-8"
+
+            }
+
+        )
 
     );
-
-
-    const url = URL.createObjectURL(blob);
 
 
     const link = document.createElement("a");
@@ -2757,6 +3235,7 @@ function exportResults() {
 
 
     link.download =
+
         "ganhadores-usina-ester.csv";
 
 
@@ -2767,18 +3246,22 @@ function exportResults() {
     link.remove();
 
 
-    setTimeout(() => {
+    setTimeout(
 
-        URL.revokeObjectURL(url);
+        () => URL.revokeObjectURL(url),
 
-    }, 1000);
+        1000
+
+    );
 
 }
 
 
-/* =========================================
-   34. MODO TELÃO
-========================================= */
+// =========================================
+// 14. MODO TELÃO
+//
+// MESMO COMPORTAMENTO DA VERSÃO ANTERIOR
+// =========================================
 
 function updatePresentation() {
 
@@ -2791,26 +3274,22 @@ function updatePresentation() {
     );
 
 
-    $("present").textContent =
+    $("present").textContent = presentationMode
 
-        presentationMode
+        ? "Sair do telão"
 
-            ? "Sair do telão"
-
-            : "Modo telão";
+        : "Modo telão";
 
 }
 
 
-/* ATIVAR MODO TELÃO */
+// =========================================
+// ATIVAR MODO TELÃO
+// =========================================
 
 async function enablePresentation() {
 
-    if (presentationChanging) {
-
-        return;
-
-    }
+    if (presentationChanging) return;
 
 
     presentationChanging = true;
@@ -2826,18 +3305,16 @@ async function enablePresentation() {
 
     try {
 
-        const page = document.documentElement;
-
-
         if (
 
-            typeof page.requestFullscreen === "function" &&
+            typeof document.documentElement.requestFullscreen === "function" &&
 
             !document.fullscreenElement
 
         ) {
 
-            await page.requestFullscreen();
+            await document.documentElement.requestFullscreen();
+
 
             enteredFullscreen =
 
@@ -2864,15 +3341,13 @@ async function enablePresentation() {
 }
 
 
-/* DESATIVAR MODO TELÃO */
+// =========================================
+// DESATIVAR MODO TELÃO
+// =========================================
 
 async function disablePresentation() {
 
-    if (presentationChanging) {
-
-        return;
-
-    }
+    if (presentationChanging) return;
 
 
     presentationChanging = true;
@@ -2918,24 +3393,24 @@ async function disablePresentation() {
 }
 
 
-/* ALTERNAR MODO TELÃO */
+// =========================================
+// ALTERNAR MODO TELÃO
+// =========================================
 
 function togglePresentation() {
 
-    if (presentationMode) {
+    return presentationMode
 
-        disablePresentation();
+        ? disablePresentation()
 
-    } else {
-
-        enablePresentation();
-
-    }
+        : enablePresentation();
 
 }
 
 
-/* DETECTAR SAÍDA DA TELA CHEIA */
+// =========================================
+// DETECTAR SAÍDA DA TELA CHEIA
+// =========================================
 
 document.addEventListener(
 
@@ -2972,9 +3447,9 @@ document.addEventListener(
 );
 
 
-/* =========================================
-   35. ATALHOS DO TECLADO
-========================================= */
+// =========================================
+// ATALHOS DE TECLADO
+// =========================================
 
 document.addEventListener(
 
@@ -2982,11 +3457,7 @@ document.addEventListener(
 
     event => {
 
-        if (event.repeat) {
-
-            return;
-
-        }
+        if (event.repeat) return;
 
 
         // F8 - MODO TELÃO
@@ -3000,7 +3471,7 @@ document.addEventListener(
         }
 
 
-        // ESC - SAIR DO MODO TELÃO
+        // ESC - SAIR DO TELÃO
 
         if (
 
@@ -3015,7 +3486,7 @@ document.addEventListener(
         }
 
 
-        // VERIFICAR SE O USUÁRIO ESTÁ DIGITANDO
+        // VERIFICAR SE ESTÁ DIGITANDO
 
         const editing = [
 
@@ -3057,9 +3528,9 @@ document.addEventListener(
 );
 
 
-/* =========================================
-   36. REGISTRAR EVENTOS
-========================================= */
+// =========================================
+// 15. REGISTRAR EVENTOS
+// =========================================
 
 function registerEvents() {
 
@@ -3146,13 +3617,13 @@ function registerEvents() {
 }
 
 
-/* =========================================
-   37. INICIALIZAR SISTEMA
-========================================= */
+// =========================================
+// INICIALIZAR SISTEMA
+// =========================================
 
 function initialize() {
 
-    // RECUPERAR DADOS
+    // RECUPERAR PARTICIPANTES E GANHADORES
 
     load();
 
@@ -3165,6 +3636,11 @@ function initialize() {
     // CONSTRUIR RODAS DO CAMINHÃO
 
     createTruckWheels();
+
+
+    // CONSTRUIR BALANÇA E SONDA
+
+    createScaleStation();
 
 
     // REGISTRAR EVENTOS
@@ -3184,21 +3660,9 @@ function initialize() {
 
     console.log(
 
-        "Central de Sorteios - Usina Ester"
+        "Central de Sorteios - Usina Ester | " +
 
-    );
-
-
-    console.log(
-
-        "Sistema inicializado com sucesso."
-
-    );
-
-
-    console.log(
-
-        "Participantes: " + state.people.length
+        "Sistema inicializado."
 
     );
 

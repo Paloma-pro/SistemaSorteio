@@ -1,1 +1,14 @@
+# Imagem da logo
 Logo.png
+
+# Dependências do Node.js
+node_modules/
+
+# Arquivos gerados pelo Cypress
+tests/cypress/screenshots/
+tests/cypress/videos/
+tests/cypress/downloads/
+tests/cypress/results/
+
+# Logs
+*.log
