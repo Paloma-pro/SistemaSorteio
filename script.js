@@ -26,6 +26,8 @@ const TRUCK_LOADING_DURATION = 1800;
 
 const TRUCK_EXIT_DURATION = 1000;
 
+const EXTRACTION_DURATION = 5300;
+
 
 // PESAGEM E COLETA DE AMOSTRA
 
@@ -47,6 +49,24 @@ const MACHINE_Y = 228;
 const TRUCK_Y = 236;
 
 const SCALE_X = 270;
+
+// DESCARREGAR CAMINHAO
+const UNLOAD_ENTRY_DURATION = 1100;
+const UNLOAD_LOWER_DURATION = 600;
+const UNLOAD_LIFT_DURATION = 600;
+const UNLOAD_TRANSFER_DURATION = 700;
+const UNLOAD_DROP_DURATION = 600;
+const UNLOAD_RETURN_DURATION = 600;
+const UNLOAD_EXIT_DURATION = 1100;
+
+const UNLOAD_DURATION =
+    UNLOAD_ENTRY_DURATION +
+    UNLOAD_LOWER_DURATION +
+    UNLOAD_LIFT_DURATION +
+    UNLOAD_TRANSFER_DURATION +
+    UNLOAD_DROP_DURATION +
+    UNLOAD_RETURN_DURATION +
+    UNLOAD_EXIT_DURATION;
 
 
 // CONTROLE DO SISTEMA
@@ -2540,21 +2560,1607 @@ async function weighAndSample() {
 }
 
 
+// QUINTA ETAPA: DESCARGA DA CANA
+async function unloadCaneTruck() {
+    const stage = $("stage");
+    const scene = $("agricultureScene");
+    const truck = $("caneTruck");
+    const load = $("truckLoad");
+
+    hideVehicles();
+    setField("empty", true);
+
+    stage.classList.add("working");
+
+    const truckX = 220;
+    const sourceX = 329;
+    const targetX = 780;
+
+    const station = createSVGElement("g");
+    const crane = createSVGElement("g");
+
+    // Estrutura industrial e moega
+    station.innerHTML = `
+        <path d="M155 395 V185 H875 V395"
+              fill="none" stroke="#35434E"
+              stroke-width="20"/>
+
+        <path d="M155 395 V185 H875 V395"
+              fill="none" stroke="#A3B0B9"
+              stroke-width="11"/>
+
+        <path d="M155 240 L210 185
+                 M820 185 L875 240"
+              fill="none" stroke="#75848E"
+              stroke-width="8"/>
+
+        <rect x="135" y="390" width="40"
+              height="10" rx="2" fill="#35434E"/>
+
+        <rect x="855" y="390" width="40"
+              height="10" rx="2" fill="#35434E"/>
+
+        <!-- Moega -->
+        <path d="M695 320 H865
+                 L825 375 H735 Z"
+              fill="#75848E" stroke="#35434E"
+              stroke-width="3"/>
+
+        <path d="M695 320 H865 L855 332 H705 Z"
+              fill="#A3B0B9"/>
+
+        <path d="M735 375 L720 400
+                 M825 375 L840 400"
+              stroke="#475760" stroke-width="9"/>
+
+        <rect x="760" y="374" width="40"
+              height="22" fill="#52616B"/>
+
+        <path id="unloadPile"
+              d="M705 320 L724 304 L744 309
+                 L770 288 L793 302 L817 298
+                 L855 320 Z"
+              fill="#899A4E" opacity="0"/>
+    `;
+
+    scene.insertBefore(station, $("harvester"));
+
+    // Garra suspensa
+    crane.innerHTML = `
+        <rect x="-23" y="173" width="46"
+              height="25" rx="4"
+              fill="#D8B64B" stroke="#67582D"
+              stroke-width="2"/>
+
+        <line id="unloadCable"
+              x1="0" y1="198" x2="0" y2="225"
+              stroke="#475760" stroke-width="4"/>
+
+        <g id="unloadGrab">
+            <rect x="-16" y="-7" width="32"
+                  height="15" rx="3"
+                  fill="#D8B64B"/>
+
+            <path d="M-12 5 L-25 21 L-10 34"
+                  fill="none" stroke="#64737C"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"/>
+
+            <path d="M12 5 L25 21 L10 34"
+                  fill="none" stroke="#64737C"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"/>
+
+            <g id="unloadBundle" opacity="0"></g>
+        </g>
+    `;
+
+    scene.appendChild(crane);
+
+    const bundle = $("unloadBundle");
+    const pile = $("unloadPile");
+
+    const falling = createSVGElement("g", {
+        opacity: "0"
+    });
+
+    scene.appendChild(falling);
+
+    // Pequenos pedaços de cana
+    const colors = [
+        "#91B65D",
+        "#A4BF70",
+        "#7E9F4D",
+        "#B0C77A",
+        "#B6A66A"
+    ];
+
+    for (let i = 0; i < 36; i++) {
+        const x = (i * 23) % 90 - 45;
+        const y = 12 + (i * 13) % 24;
+
+        const stalk = createSVGElement("line", {
+            x1: x,
+            y1: y,
+            x2: x + 18,
+            y2: y - 8,
+            stroke: colors[i % colors.length],
+            "stroke-width": 5,
+            "stroke-linecap": "round"
+        });
+
+        bundle.appendChild(stalk);
+        falling.appendChild(stalk.cloneNode(true));
+    }
+
+    function positionGrab(x, y) {
+        crane.setAttribute(
+            "transform",
+            `translate(${x} 0)`
+        );
+
+        $("unloadGrab").setAttribute(
+            "transform",
+            `translate(0 ${y})`
+        );
+
+        $("unloadCable").setAttribute("y2", y);
+    }
+
+    try {
+        positionGrab(sourceX, 225);
+
+        load.style.transform = "scaleY(1)";
+
+        // 1. Entrada do caminhão carregado
+        await moveVehicle(
+            truck,
+            -480,
+            truckX,
+            TRUCK_Y,
+            UNLOAD_ENTRY_DURATION
+        );
+
+        // 2. Descida da garra
+        await tween(UNLOAD_LOWER_DURATION, p => {
+            positionGrab(sourceX, 225 + 35 * ease(p));
+        });
+
+        // 3. Retirada da carga
+        bundle.setAttribute("opacity", "1");
+
+        await tween(UNLOAD_LIFT_DURATION, p => {
+            positionGrab(sourceX, 260 - 40 * ease(p));
+
+            load.style.transform = `scaleY(${1 - p})`;
+        });
+
+        // 4. Movimentação da garra até a moega
+        await tween(UNLOAD_TRANSFER_DURATION, p => {
+            const x =
+                sourceX + (targetX - sourceX) * ease(p);
+
+            positionGrab(x, 220);
+        });
+
+        // 5. Descarga da cana
+        bundle.setAttribute("opacity", "0");
+        falling.setAttribute("opacity", "1");
+
+        await tween(UNLOAD_DROP_DURATION, p => {
+            const y = 220 + 65 * p * p;
+
+            falling.setAttribute(
+                "transform",
+                `translate(${targetX} ${y})`
+            );
+
+            falling.setAttribute(
+                "opacity",
+                String(1 - p)
+            );
+
+            pile.setAttribute("opacity", String(p));
+        });
+
+        falling.setAttribute("opacity", "0");
+        pile.setAttribute("opacity", "1");
+
+        // 6. Retorno da garra
+        await tween(UNLOAD_RETURN_DURATION, p => {
+            const x =
+                targetX + (sourceX - targetX) * ease(p);
+
+            positionGrab(x, 220 + 5 * p);
+        });
+
+        // 7. Saída do caminhão vazio
+        await moveVehicle(
+            truck,
+            truckX,
+            1100,
+            TRUCK_Y,
+            UNLOAD_EXIT_DURATION
+        );
+
+    } finally {
+        // Remove completamente o cenário de descarga
+        station.remove();
+        crane.remove();
+        falling.remove();
+
+        hideVehicles();
+
+        stage.classList.remove("working");
+    }
+}
+
+
+
+// =========================================
+// SEXTA ETAPA: EXTRAÇÃO DO CALDO
+// =========================================
+
+async function extractCaneJuice() {
+
+    const stage = $("stage");
+    const scene = $("agricultureScene");
+
+    hideVehicles();
+
+    setField("empty", true);
+
+    stage.classList.add("working");
+
+
+    // =====================================
+    // CRIAR CENÁRIO INDUSTRIAL
+    // =====================================
+
+    const mill = createSVGElement("g", {
+
+        id: "extractionScene",
+
+        transform: "translate(0 80)"
+
+    });
+
+
+    mill.innerHTML = `
+
+        <defs>
+
+            <!-- GRADIENTE METÁLICO -->
+
+            <linearGradient
+                id="extractSteel"
+                x1="0%" y1="0%"
+                x2="0%" y2="100%"
+            >
+                <stop offset="0%" stop-color="#C4D0D5"/>
+                <stop offset="45%" stop-color="#7E929D"/>
+                <stop offset="100%" stop-color="#435661"/>
+            </linearGradient>
+
+
+            <!-- TONALIDADE DA CANA -->
+
+            <linearGradient
+                id="extractGreen"
+                x1="0%" y1="0%"
+                x2="0%" y2="100%"
+            >
+                <stop offset="0%" stop-color="#829B5A"/>
+                <stop offset="100%" stop-color="#435E35"/>
+            </linearGradient>
+
+
+            <!-- TONALIDADE DO CALDO -->
+
+            <linearGradient
+                id="extractJuiceGradient"
+                x1="0%" y1="0%"
+                x2="0%" y2="100%"
+            >
+                <stop offset="0%" stop-color="#D6CF78"/>
+                <stop offset="100%" stop-color="#8E9C42"/>
+            </linearGradient>
+
+
+            <!-- TEXTURA DO BAGAÇO -->
+
+            <pattern
+                id="extractFibers"
+                width="18"
+                height="14"
+                patternUnits="userSpaceOnUse"
+            >
+
+                <rect
+                    width="18"
+                    height="14"
+                    fill="#9C895C"
+                />
+
+                <path
+                    d="M1 2 L10 8
+                       M8 0 L16 4
+                       M2 13 L14 9"
+                    stroke="#D4C398"
+                    stroke-width="3"
+                />
+
+            </pattern>
+
+
+            <!-- LIMITAR O CALDO AO TANQUE -->
+
+            <clipPath id="extractTankClip">
+
+                <rect
+                    x="733"
+                    y="229"
+                    width="115"
+                    height="72"
+                    rx="9"
+                />
+
+            </clipPath>
+
+        </defs>
+
+
+        <!-- =================================
+             SOMBRA E BASE INDUSTRIAL
+        ================================== -->
+
+        <ellipse
+            cx="500"
+            cy="307"
+            rx="468"
+            ry="8"
+            fill="#101734"
+            opacity="0.6"
+        />
+
+        <path
+            d="M45 310 H955"
+            stroke="#8A9AA4"
+            stroke-width="5"
+        />
+
+
+        <!-- =================================
+             ESTRUTURA METÁLICA DO GALPÃO
+        ================================== -->
+
+        <g
+            opacity="0.65"
+            stroke="#91A3B0"
+            fill="none"
+        >
+
+            <!-- COLUNAS E COBERTURA -->
+
+            <path
+                d="M65 305 V48 H930 V305
+                   M65 48 L190 9 H810 L930 48"
+                stroke-width="7"
+            />
+
+
+            <!-- TRELIÇAS SUPERIORES -->
+
+            <path
+                d="M65 48
+                   L160 9
+                   L250 48
+                   L340 9
+                   L430 48
+                   L520 9
+                   L610 48
+                   L700 9
+                   L790 48
+                   L880 33"
+                stroke-width="4"
+            />
+
+
+            <!-- SUSTENTAÇÃO -->
+
+            <path
+                d="M65 70 H930
+                   M85 70 V305
+                   M910 70 V305"
+                stroke-width="4"
+            />
+
+            <path
+                d="M85 110 L125 70
+                   M870 70 L910 110"
+                stroke-width="5"
+            />
+
+        </g>
+
+
+        <!-- =================================
+             ESTEIRA DE ALIMENTAÇÃO
+        ================================== -->
+
+        <path
+            d="M98 257
+               L387 140
+               L395 165
+               L105 282 Z"
+            fill="#34434C"
+            stroke="#AAB9BF"
+            stroke-width="3"
+        />
+
+
+        <!-- ESTRUTURA LATERAL DA ESTEIRA -->
+
+        <path
+            d="M105 275 L387 154
+               M105 262 L387 145"
+            stroke="#778B96"
+            stroke-width="3"
+        />
+
+
+        <!-- ESTEIRA EM MOVIMENTO -->
+
+        <path
+            id="extractFeedBelt"
+            d="M105 251 L388 137"
+            stroke="#B8C5CA"
+            stroke-width="5"
+            stroke-dasharray="11 8"
+        />
+
+
+        <!-- PÉS DE SUSTENTAÇÃO -->
+
+        <g
+            stroke="#80929C"
+            stroke-width="7"
+            fill="none"
+        >
+
+            <path
+                d="M145 265 V305
+                   M308 199 V305
+                   M145 305 L308 199"
+            />
+
+        </g>
+
+
+        <!-- =================================
+             MOEGA DE ALIMENTAÇÃO
+        ================================== -->
+
+        <path
+            d="M54 208
+               H150
+               L130 247
+               H78 Z"
+            fill="url(#extractSteel)"
+            stroke="#35434E"
+            stroke-width="3"
+        />
+
+
+        <!-- CANA ACUMULADA NA MOEGA -->
+
+        <path
+            id="extractFeedPile"
+            d="M54 208
+               L72 192
+               L88 199
+               L105 181
+               L126 194
+               L150 208 Z"
+            fill="url(#caneTexture)"
+        />
+
+
+        <!-- CANA TRANSPORTADA PELA ESTEIRA -->
+
+        <g id="extractCanePieces"></g>
+
+
+        <!-- =================================
+             ESTRUTURA PRINCIPAL DA MOENDA
+        ================================== -->
+
+        <rect
+            x="385"
+            y="89"
+            width="270"
+            height="184"
+            rx="8"
+            fill="url(#extractSteel)"
+            stroke="#35434E"
+            stroke-width="4"
+        />
+
+
+        <!-- COMPARTIMENTO INTERNO -->
+
+        <rect
+            x="400"
+            y="105"
+            width="240"
+            height="147"
+            rx="5"
+            fill="#26353E"
+            stroke="#B7C6CC"
+            stroke-width="3"
+        />
+
+
+        <!-- BASES DE SUSTENTAÇÃO -->
+
+        <path
+            d="M395 274 V305
+               M645 274 V305"
+            stroke="#A4B5BE"
+            stroke-width="14"
+        />
+
+
+        <!-- COBERTURA DA MOENDA -->
+
+        <rect
+            x="380"
+            y="77"
+            width="280"
+            height="13"
+            rx="3"
+            fill="#C5D0D5"
+        />
+
+
+        <!-- MÓDULO SUPERIOR -->
+
+        <rect
+            x="475"
+            y="56"
+            width="90"
+            height="19"
+            rx="4"
+            fill="#778A96"
+        />
+
+
+        <!-- =================================
+             TRÊS ROLOS DE COMPRESSÃO
+        ================================== -->
+
+        <g id="extractRollers"></g>
+
+
+        <!-- ENTRADA DA CANA NA MOENDA -->
+
+        <path
+            d="M399 146
+               H447
+               L475 182
+               H399 Z"
+            fill="#52646D"
+            stroke="#A3B0B9"
+            stroke-width="2"
+        />
+
+
+        <!-- SAÍDA DO BAGAÇO -->
+
+        <path
+            d="M588 183
+               H640
+               V205
+               H588 Z"
+            fill="#52646D"
+            stroke="#A3B0B9"
+            stroke-width="2"
+        />
+
+
+        <!-- =================================
+             CALDO CAINDO DOS ROLOS
+        ================================== -->
+
+        <g
+            id="extractJuiceDrops"
+            stroke="#C9CC75"
+            stroke-width="4"
+            stroke-linecap="round"
+        ></g>
+
+
+        <!-- BANDEJA COLETORA -->
+
+        <path
+            d="M420 252
+               H620
+               L588 274
+               H452 Z"
+            fill="url(#extractSteel)"
+            stroke="#43535E"
+            stroke-width="3"
+        />
+
+
+        <!-- =================================
+             TUBULAÇÃO INDUSTRIAL
+        ================================== -->
+
+        <!-- SOMBRA DA TUBULAÇÃO -->
+
+        <path
+            d="M520 274
+               V290
+               H680
+               V216
+               H790
+               V229"
+            fill="none"
+            stroke="#34434C"
+            stroke-width="17"
+            stroke-linejoin="round"
+        />
+
+
+        <!-- CORPO METÁLICO -->
+
+        <path
+            d="M520 274
+               V290
+               H680
+               V216
+               H790
+               V229"
+            fill="none"
+            stroke="#9DABB2"
+            stroke-width="12"
+            stroke-linejoin="round"
+        />
+
+
+        <!-- FLUXO DE CALDO -->
+
+        <path
+            id="extractJuiceFlow"
+            d="M520 274
+               V290
+               H680
+               V216
+               H790
+               V229"
+            fill="none"
+            stroke="#BCC568"
+            stroke-width="6"
+            stroke-dasharray="12 8"
+            opacity="0"
+        />
+
+
+        <!-- CONEXÕES DA TUBULAÇÃO -->
+
+        <path
+            d="M513 282 H527
+               M603 283 V297
+               M673 250 H687
+               M735 209 V223"
+            stroke="#D4DEE3"
+            stroke-width="5"
+        />
+
+
+        <!-- =================================
+             ESTEIRA DE SAÍDA DO BAGAÇO
+        ================================== -->
+
+        <path
+            d="M640 190
+               L912 156
+               L914 177
+               L640 211 Z"
+            fill="#485963"
+            stroke="#A3B0B9"
+            stroke-width="3"
+        />
+
+
+        <!-- MOVIMENTAÇÃO DA ESTEIRA -->
+
+        <path
+            id="extractBagasseBelt"
+            d="M642 186 L911 152"
+            stroke="#B4C1C7"
+            stroke-width="5"
+            stroke-dasharray="11 8"
+        />
+
+
+        <!-- SUSTENTAÇÃO -->
+
+        <path
+            d="M878 182 V305
+               M878 260 L802 194"
+            stroke="#8598A3"
+            stroke-width="7"
+        />
+
+
+        <!-- BAGAÇO EM MOVIMENTO -->
+
+        <g id="extractBagassePieces"></g>
+
+
+        <!-- BAGAÇO CAINDO DA ESTEIRA -->
+
+        <g id="extractFallingBagasse"></g>
+
+
+        <!-- =================================
+             ACÚMULO DE BAGAÇO
+        ================================== -->
+
+        <g id="extractBagassePile">
+
+            <path
+                d="M880 300
+                   L897 277
+                   L912 282
+                   L927 265
+                   L946 282
+                   L959 300 Z"
+                fill="url(#extractFibers)"
+            />
+
+        </g>
+
+        <path
+            d="M872 300
+               H965
+               L953 309
+               H884 Z"
+            fill="#7C8E98"
+        />
+
+
+        <!-- =================================
+             RESERVATÓRIO DE CALDO
+        ================================== -->
+
+        <!-- CORPO DO TANQUE -->
+
+        <rect
+            x="710"
+            y="222"
+            width="160"
+            height="84"
+            rx="13"
+            fill="url(#extractSteel)"
+            stroke="#34434C"
+            stroke-width="3"
+        />
+
+
+        <!-- TAMPA SUPERIOR -->
+
+        <ellipse
+            cx="790"
+            cy="223"
+            rx="80"
+            ry="12"
+            fill="#B4C2C9"
+            stroke="#536670"
+            stroke-width="2"
+        />
+
+
+        <!-- VISOR DO TANQUE -->
+
+        <rect
+            x="733"
+            y="229"
+            width="115"
+            height="72"
+            rx="9"
+            fill="#34434C"
+        />
+
+
+        <!-- LÍQUIDO DENTRO DO TANQUE -->
+
+        <rect
+            id="extractTankLiquid"
+            x="733"
+            y="301"
+            width="115"
+            height="0"
+            fill="url(#extractJuiceGradient)"
+            clip-path="url(#extractTankClip)"
+        />
+
+
+        <!-- SUPERFÍCIE DO LÍQUIDO -->
+
+        <path
+            id="extractLiquidSurface"
+            fill="none"
+            stroke="#E2DB91"
+            stroke-width="2"
+            opacity="0"
+            clip-path="url(#extractTankClip)"
+        />
+
+
+        <!-- REFLEXO DO VISOR -->
+
+        <path
+            d="M741 235 V293"
+            stroke="#FFFFFF"
+            stroke-width="3"
+            opacity="0.2"
+        />
+
+
+        <!-- INDICADORES LATERAIS -->
+
+        <path
+            d="M704 247 H716
+               M704 268 H716
+               M704 289 H716"
+            stroke="#C6D1D6"
+            stroke-width="3"
+        />
+
+        <path
+            d="M860 249 H870
+               M860 269 H870
+               M860 289 H870"
+            stroke="#455762"
+            stroke-width="3"
+        />
+
+    `;
+
+
+    scene.appendChild(mill);
+
+
+    try {
+
+        // =================================
+        // CONSTRUIR OS TRÊS ROLOS
+        // =================================
+
+        const rollerPositions = [
+
+            {
+                x: 520,
+                y: 137,
+                direction: 1
+            },
+
+            {
+                x: 476,
+                y: 207,
+                direction: -1
+            },
+
+            {
+                x: 564,
+                y: 207,
+                direction: -1
+            }
+
+        ];
+
+
+        const rollers = rollerPositions.map(position => {
+
+            const roller = createSVGElement("g");
+
+
+            const teeth = Array.from(
+
+                { length: 18 },
+
+                (_, i) => `
+
+                    <path
+                        d="M0 -34 V-42"
+                        transform="rotate(${i * 20})"
+                        stroke="#B8C6CB"
+                        stroke-width="5"
+                    />
+
+                `
+
+            ).join("");
+
+
+            roller.innerHTML = `
+
+                <!-- CONTORNO DO ROLO -->
+
+                <circle
+                    r="43"
+                    fill="#35454E"
+                    stroke="#BAC7CD"
+                    stroke-width="3"
+                />
+
+
+                <!-- SUPERFÍCIE METÁLICA -->
+
+                <circle
+                    r="36"
+                    fill="url(#extractSteel)"
+                />
+
+
+                <!-- RANHURAS -->
+
+                ${teeth}
+
+
+                <!-- PARTE INTERNA -->
+
+                <circle
+                    r="26"
+                    fill="#627681"
+                    stroke="#374953"
+                    stroke-width="3"
+                />
+
+
+                <!-- ESTRUTURA DO ROLO -->
+
+                <path
+                    d="M0 -23 V23
+                       M-23 0 H23
+                       M-16 -16 L16 16
+                       M-16 16 L16 -16"
+                    stroke="#A9BAC2"
+                    stroke-width="4"
+                />
+
+
+                <!-- EIXO CENTRAL -->
+
+                <circle
+                    r="10"
+                    fill="#CFB65B"
+                    stroke="#48555C"
+                    stroke-width="3"
+                />
+
+            `;
+
+
+            roller.setAttribute(
+
+                "transform",
+
+                `translate(${position.x} ${position.y})`
+
+            );
+
+
+            $("extractRollers").appendChild(roller);
+
+
+            return {
+
+                element: roller,
+
+                x: position.x,
+
+                y: position.y,
+
+                direction: position.direction
+
+            };
+
+        });
+
+
+        // =================================
+        // CRIAR PEDAÇOS DE CANA E BAGAÇO
+        // =================================
+
+        function createPieces(containerId, quantity, colors) {
+
+            const container = $(containerId);
+
+
+            return Array.from(
+
+                { length: quantity },
+
+                (_, i) => {
+
+                    const piece = createSVGElement("path", {
+
+                        d: "M-7 -2 L7 2",
+
+                        stroke: colors[i % colors.length],
+
+                        "stroke-width": 5,
+
+                        "stroke-linecap": "round"
+
+                    });
+
+
+                    container.appendChild(piece);
+
+
+                    return piece;
+
+                }
+
+            );
+
+        }
+
+
+        const canePieces = createPieces(
+
+            "extractCanePieces",
+
+            30,
+
+            [
+                "#A8BC73",
+                "#718B48",
+                "#C3CC91",
+                "#91B65D"
+            ]
+
+        );
+
+
+        const bagassePieces = createPieces(
+
+            "extractBagassePieces",
+
+            24,
+
+            [
+                "#BEAA7A",
+                "#D5C397",
+                "#948258"
+            ]
+
+        );
+
+
+        const fallingBagasse = createPieces(
+
+            "extractFallingBagasse",
+
+            12,
+
+            [
+                "#BEAA7A",
+                "#D5C397",
+                "#A99465"
+            ]
+
+        );
+
+
+        // =================================
+        // CRIAR GOTAS DE CALDO
+        // =================================
+
+        const drops = Array.from(
+
+            { length: 14 },
+
+            () => {
+
+                const drop = createSVGElement("line");
+
+                $("extractJuiceDrops").appendChild(drop);
+
+                return drop;
+
+            }
+
+        );
+
+
+        // =================================
+        // MENSAGENS DO SORTEIO
+        // =================================
+
+        $("status").textContent =
+
+            "EXTRAÇÃO DO CALDO";
+
+
+        $("hint").textContent =
+
+            "Transformando a cana em novas conquistas.";
+
+
+        // =================================
+        // EXECUTAR ANIMAÇÃO COMPLETA
+        // =================================
+
+        await tween(EXTRACTION_DURATION, p => {
+
+            // TEMPO NORMALIZADO DA ANIMAÇÃO
+
+            const t = p * 5300;
+
+
+            // PROGRESSO DA EXTRAÇÃO
+
+            const flow = Math.max(
+
+                0,
+
+                Math.min(1, (t - 1000) / 3800)
+
+            );
+
+
+            const processing =
+
+                t >= 1000 && t < 4800;
+
+
+            // =============================
+            // ROTAÇÃO DOS TRÊS ROLOS
+            // =============================
+
+            rollers.forEach(roller => {
+
+                const angle =
+
+                    Math.min(t, 4800) *
+
+                    0.16 *
+
+                    roller.direction;
+
+
+                roller.element.setAttribute(
+
+                    "transform",
+
+                    `translate(${roller.x} ${roller.y})
+                     rotate(${angle})`
+
+                );
+
+            });
+
+
+            // =============================
+            // ESTEIRA DE ENTRADA
+            // =============================
+
+            $("extractFeedBelt").setAttribute(
+
+                "stroke-dashoffset",
+
+                -Math.min(t, 4800) / 14
+
+            );
+
+
+            // =============================
+            // DIMINUIR CANA DA MOEGA
+            // =============================
+
+            const feedRemaining =
+
+                Math.max(0, 1 - t / 4600);
+
+
+            $("extractFeedPile").setAttribute(
+
+                "transform",
+
+                `translate(0 ${208 * (1 - feedRemaining)})
+                 scale(1 ${feedRemaining})`
+
+            );
+
+
+            // =============================
+            // CANA SUBINDO PELA ESTEIRA
+            // =============================
+
+            canePieces.forEach((piece, i) => {
+
+                const q = (
+
+                    t / 1800 +
+
+                    i / canePieces.length
+
+                ) % 1;
+
+
+                const x = 105 + q * 290;
+
+                const y = 250 - q * 115;
+
+
+                const rotation =
+
+                    -20 + (i % 4) * 12;
+
+
+                piece.setAttribute(
+
+                    "transform",
+
+                    `translate(${x} ${y})
+                     rotate(${rotation})`
+
+                );
+
+
+                const opacity = t > 4500
+
+                    ? Math.max(0, (4800 - t) / 300)
+
+                    : 1;
+
+
+                piece.setAttribute(
+
+                    "opacity",
+
+                    opacity
+
+                );
+
+            });
+
+
+            // =============================
+            // CALDO CAINDO DOS ROLOS
+            // =============================
+
+            drops.forEach((drop, i) => {
+
+                const q = (
+
+                    t / 500 + i * 0.137
+
+                ) % 1;
+
+
+                const x = 457 + i * 9;
+
+                const y = 226 + q * 20;
+
+
+                drop.setAttribute("x1", x);
+
+                drop.setAttribute("x2", x + 1);
+
+                drop.setAttribute("y1", y);
+
+                drop.setAttribute("y2", y + 6);
+
+
+                drop.setAttribute(
+
+                    "opacity",
+
+                    processing ? 0.8 : 0
+
+                );
+
+            });
+
+
+            // =============================
+            // CALDO PASSANDO NA TUBULAÇÃO
+            // =============================
+
+            $("extractJuiceFlow").setAttribute(
+
+                "opacity",
+
+                processing ? 1 : 0
+
+            );
+
+
+            $("extractJuiceFlow").setAttribute(
+
+                "stroke-dashoffset",
+
+                -t / 11
+
+            );
+
+
+            // =============================
+            // ESTEIRA DE SAÍDA DO BAGAÇO
+            // =============================
+
+            $("extractBagasseBelt").setAttribute(
+
+                "stroke-dashoffset",
+
+                -Math.min(t, 4800) / 13
+
+            );
+
+
+            // =============================
+            // BAGAÇO SENDO TRANSPORTADO
+            // =============================
+
+            bagassePieces.forEach((piece, i) => {
+
+                const q = (
+
+                    t / 1700 +
+
+                    i / bagassePieces.length
+
+                ) % 1;
+
+
+                const x = 642 + q * 270;
+
+                const y = 180 - q * 34;
+
+
+                piece.setAttribute(
+
+                    "transform",
+
+                    `translate(${x} ${y})
+                     rotate(${i % 5 * 11})`
+
+                );
+
+
+                piece.setAttribute(
+
+                    "opacity",
+
+                    processing ? 1 : 0
+
+                );
+
+            });
+
+
+            // =============================
+            // BAGAÇO CAINDO DA ESTEIRA
+            // =============================
+
+            fallingBagasse.forEach((piece, i) => {
+
+                const q = (
+
+                    t / 650 +
+
+                    i / fallingBagasse.length
+
+                ) % 1;
+
+
+                const x =
+
+                    914 +
+
+                    (i % 5 - 2) * 4 +
+
+                    q * 10;
+
+
+                const y =
+
+                    165 +
+
+                    115 * q * q;
+
+
+                const rotation =
+
+                    i * 31 + q * 180;
+
+
+                piece.setAttribute(
+
+                    "transform",
+
+                    `translate(${x} ${y})
+                     rotate(${rotation})`
+
+                );
+
+
+                piece.setAttribute(
+
+                    "opacity",
+
+                    processing ? 1 - q * 0.5 : 0
+
+                );
+
+            });
+
+
+            // =============================
+            // ACÚMULO GRADUAL DO BAGAÇO
+            // =============================
+
+            $("extractBagassePile").setAttribute(
+
+                "transform",
+
+                `translate(0 ${300 * (1 - flow)})
+                 scale(1 ${flow})`
+
+            );
+
+
+            $("extractBagassePile").setAttribute(
+
+                "opacity",
+
+                flow > 0 ? 1 : 0
+
+            );
+
+
+            // =============================
+            // PREENCHIMENTO DO RESERVATÓRIO
+            // =============================
+
+            const liquidHeight = 65 * flow;
+
+            const liquidY = 301 - liquidHeight;
+
+
+            $("extractTankLiquid").setAttribute(
+
+                "y",
+
+                liquidY
+
+            );
+
+
+            $("extractTankLiquid").setAttribute(
+
+                "height",
+
+                liquidHeight
+
+            );
+
+
+            // =============================
+            // MOVIMENTO DA SUPERFÍCIE
+            // DO CALDO DENTRO DO TANQUE
+            // =============================
+
+            const wave =
+
+                processing
+
+                    ? Math.sin(t / 100) * 2
+
+                    : 0;
+
+
+            const surfacePath =
+
+                `M733 ${liquidY}
+                 Q760 ${liquidY + wave}
+                  790 ${liquidY}
+                 T848 ${liquidY}`;
+
+
+            $("extractLiquidSurface").setAttribute(
+
+                "d",
+
+                surfacePath
+
+            );
+
+
+            $("extractLiquidSurface").setAttribute(
+
+                "opacity",
+
+                flow > 0.03 ? 0.9 : 0
+
+            );
+
+
+            // =============================
+            // DESAPARECIMENTO SUAVE
+            // DO CENÁRIO INDUSTRIAL
+            // =============================
+
+            let sceneOpacity = 1;
+
+
+            // Entrada suave
+
+            if (t < 250) {
+
+                sceneOpacity = t / 250;
+
+            }
+
+
+            // Saída suave
+
+            if (t > 5000) {
+
+                sceneOpacity =
+
+                    Math.max(0, (5300 - t) / 300);
+
+            }
+
+
+            mill.setAttribute(
+
+                "opacity",
+
+                sceneOpacity
+
+            );
+
+        });
+
+    } finally {
+
+        // =================================
+        // LIMPEZA COMPLETA DO CENÁRIO
+        // =================================
+
+        mill.remove();
+
+        hideVehicles();
+
+        stage.classList.remove("working");
+
+    }
+
+}
+
+
+
 // =========================================
 // 12. SORTEIO E COMEMORAÇÃO
 // =========================================
 
 function show(person) {
-
     $("ticket").textContent =
-
         "Matrícula " + person.id;
 
-
     $("winner").textContent =
-
         person.name;
-
 }
 
 
@@ -2563,52 +4169,31 @@ function show(person) {
 // =========================================
 
 async function animateNames(people, duration) {
-
     const start = performance.now();
 
-
     while (true) {
-
         const elapsed =
-
             performance.now() - start;
 
-
         if (elapsed >= duration) {
-
             break;
-
         }
 
-
         show(
-
             people[random(people.length)]
-
         );
-
 
         const delay =
-
             55 +
-
             Math.pow(elapsed / duration, 2.5) * 300;
 
-
         await sleep(
-
             Math.min(
-
                 delay,
-
                 Math.max(0, duration - elapsed)
-
             )
-
         );
-
     }
-
 }
 
 
@@ -2617,26 +4202,17 @@ async function animateNames(people, duration) {
 // =========================================
 
 function celebrate() {
-
     const stage = $("stage");
 
-
     stage.classList.remove(
-
         "drawing",
-
         "working",
-
         "celebrating"
-
     );
-
 
     void stage.offsetWidth;
 
-
     stage.classList.add("celebrating");
-
 }
 
 
@@ -2650,9 +4226,7 @@ function celebrate() {
 // =========================================
 
 function getCurrentAnimation() {
-
-    return state.winners.length % 4;
-
+    return state.winners.length % 6;
 }
 
 
@@ -2669,44 +4243,28 @@ state.winners.push({
     time: new Date().toISOString()
 });
 
-
     const saved = save();
-
 
     show(person);
 
-
     $("status").textContent =
-
         "PARABÉNS, VOCÊ GANHOU!";
 
-
     $("hint").textContent = available().length
-
         ? "Mais uma conquista para celebrar."
-
         : "Todos os participantes foram sorteados!";
 
-
     if (!saved) {
-
         $("hint").textContent +=
-
             " Atenção: resultado não salvo no navegador.";
-
     }
 
-
     $("announcement").textContent =
-
         `Ganhador: ${person.name}, matrícula ${person.id}`;
-
 
     celebrate();
 
-
     render();
-
 }
 
 
@@ -2715,47 +4273,28 @@ state.winners.push({
 // =========================================
 
 async function runTogether(
-
     animation,
-
     people,
-
     duration
-
 ) {
 
     const results = await Promise.allSettled([
-
         animation(),
-
         animateNames(
-
             people,
-
             reducedMotion()
-
                 ? DRAW_DURATION
-
                 : duration
-
         )
-
     ]);
 
-
     const failure = results.find(
-
         r => r.status === "rejected"
-
     );
 
-
     if (failure) {
-
         throw failure.reason;
-
     }
-
 }
 
 
@@ -2763,24 +4302,21 @@ async function runTogether(
 // REALIZAR SORTEIO
 // =========================================
 
+
+
 async function draw() {
 
     if (busy) return;
 
-
     const people = available();
-
 
     if (!people.length) return;
 
-
     let chosen;
-
 
     try {
 
         chosen = drawByNumber(people);
-        
 
     } catch (error) {
 
@@ -2800,142 +4336,128 @@ async function draw() {
 
     busy = true;
 
-
     render();
 
 
     stage.classList.remove("celebrating");
-
     stage.classList.add("drawing");
 
 
-    $("status").textContent =
-
-        "SORTEANDO...";
-
+    $("status").textContent = "SORTEANDO...";
 
     $("hint").textContent =
-
         "A próxima conquista pode ser sua.";
 
 
     try {
 
-        /* =================================
-           SORTEIO 1: CRESCIMENTO
-        ================================== */
+        // =================================
+        // 1ª ANIMAÇÃO: CRESCIMENTO DA CANA
+        // =================================
 
         if (animation === 0) {
 
             resetScene();
 
-
             stage.classList.add("drawing");
 
-
             await animateNames(
-
                 people,
-
                 DRAW_DURATION
-
             );
 
-
             finishDraw(chosen);
-
 
             await growCane();
 
-        }
 
+        // =================================
+        // 2ª ANIMAÇÃO: COLHEITA
+        // =================================
 
-        /* =================================
-           SORTEIO 2: COLHEITA
-        ================================== */
-
-        else if (animation === 1) {
+        } else if (animation === 1) {
 
             await runTogether(
-
                 harvestCane,
-
                 people,
-
                 HARVEST_DURATION
-
             );
-
 
             finishDraw(chosen);
 
-        }
 
+        // =================================
+        // 3ª ANIMAÇÃO: CARREGAMENTO
+        // =================================
 
-        /* =================================
-           SORTEIO 3: CARREGAMENTO
-        ================================== */
-
-        else if (animation === 2) {
+        } else if (animation === 2) {
 
             const duration =
 
                 800 +
-
                 TRUCK_ENTRY_DURATION +
-
                 TRUCK_LOADING_DURATION +
-
                 200 +
-
                 TRUCK_EXIT_DURATION +
-
                 700;
 
-
             await runTogether(
-
                 loadCaneTruck,
-
                 people,
-
                 duration
-
             );
-
 
             finishDraw(chosen);
 
-        }
 
+        // =================================
+        // 4ª ANIMAÇÃO: BALANÇA E AMOSTRAGEM
+        // =================================
 
-        /* =================================
-           SORTEIO 4: PESAGEM E AMOSTRAGEM
-        ================================== */
-
-        else {
+        } else if (animation === 3) {
 
             const duration =
 
                 SCALE_ENTRY_DURATION +
-
                 SCALE_WEIGHT_DURATION +
-
                 SAMPLE_DURATION +
-
                 SCALE_EXIT_DURATION;
 
-
             await runTogether(
-
                 weighAndSample,
-
                 people,
-
                 duration
-
             );
 
+            finishDraw(chosen);
+
+
+        // =================================
+        // 5ª ANIMAÇÃO: DESCARGA DA CANA
+        // =================================
+
+        } else if (animation === 4) {
+
+            await runTogether(
+                unloadCaneTruck,
+                people,
+                UNLOAD_DURATION
+            );
+
+            finishDraw(chosen);
+
+
+        // =================================
+        // 6ª ANIMAÇÃO: EXTRAÇÃO DO CALDO
+        // =================================
+
+        } else if (animation === 5) {
+
+            await runTogether(
+                extractCaneJuice,
+                people,
+                EXTRACTION_DURATION
+            );
 
             finishDraw(chosen);
 
@@ -2944,38 +4466,25 @@ async function draw() {
     } catch (error) {
 
         console.error(
-
             "Erro durante o sorteio:",
-
             error
-
         );
-
 
         restoreScene();
 
-
         alert(
-
             "Ocorreu um erro durante o sorteio. " +
-
             "O último resultado registrado foi preservado."
-
         );
 
     } finally {
 
         busy = false;
 
-
         stage.classList.remove(
-
             "drawing",
-
             "working"
-
         );
-
 
         render();
 
@@ -2984,37 +4493,26 @@ async function draw() {
 }
 
 
+
 // =========================================
 // RESTAURAR TELA INICIAL
 // =========================================
 
 function idle() {
-
     resetScene();
 
-
     $("status").textContent =
-
         "SORTEIO OFICIAL";
 
-
     $("ticket").textContent =
-
         "USINA ESTER";
 
-
     $("winner").textContent =
-
         "Quem será o próximo?";
 
-
     $("hint").textContent =
-
         "Tudo pronto. Boa sorte a todos!";
-
-
     $("announcement").textContent = "";
-
 }
 
 
@@ -3022,23 +4520,20 @@ function idle() {
 // RESTAURAR CENÁRIO SALVO
 // =========================================
 
+
 function restoreScene() {
 
     idle();
-
 
     if (!state.winners.length) return;
 
 
     show(
-
         state.winners[state.winners.length - 1]
-
     );
 
 
     $("status").textContent =
-
         "ÚLTIMO GANHADOR";
 
 
@@ -3050,8 +4545,7 @@ function restoreScene() {
 
 
     const last =
-
-        (state.winners.length - 1) % 4;
+        (state.winners.length - 1) % 6;
 
 
     setField(
@@ -3060,7 +4554,7 @@ function restoreScene() {
 
             ? "grown"
 
-            : last === 3
+            : last >= 3
 
                 ? "empty"
 
@@ -3074,6 +4568,7 @@ function restoreScene() {
     celebrate();
 
 }
+
 
 
 // =========================================
@@ -3108,154 +4603,94 @@ function resetDraw() {
 // =========================================
 
 function clearData() {
-
     if (
-
         busy ||
-
         !confirm(
-
             "Deseja excluir todos os participantes " +
-
             "e resultados?\n\n" +
-
             "Essa operação não poderá ser desfeita."
-
         )
-
     ) {
-
         return;
-
     }
 
-
     state.people = [];
-
     state.winners = [];
 
-
     $("source").value = "";
-
     $("search").value = "";
-
     $("notice").textContent = "";
 
-
     save();
-
     idle();
-
     render();
-
 }
-
 
 // =========================================
 // EXPORTAR RESULTADOS
 // =========================================
 
 function exportResults() {
-
     if (busy || !state.winners.length) return;
 
-
     function safe(value) {
-
         value = String(value);
 
-
         if (/^[\s]*[=+@-]/.test(value)) {
-
             value = "'" + value;
-
         }
 
-
         return '"' +
-
             value.replaceAll('"', '""') +
-
             '"';
-
     }
 
 
     const header =
+        "\uFEFFOrdem;Matrícula;Nome completo;Número sorteado;Data e hora\r\n";
 
-        "\uFEFFOrdem;Matrícula;Nome completo;Data e hora\r\n";
+const rows = state.winners.map((p, i) =>
 
+    [
+        i + 1,
+        p.id,
+        p.name,
+        p.drawNumber ?? "",
+        new Date(p.time).toLocaleString("pt-BR")
+    ]
 
-    const rows = state.winners.map((p, i) =>
+        .map(safe)
+        .join(";")
 
-        [
-
-            i + 1,
-
-            p.id,
-
-            p.name,
-
-            new Date(p.time).toLocaleString("pt-BR")
-
-        ]
-
-            .map(safe)
-
-            .join(";")
-
-    );
+);
 
 
     const url = URL.createObjectURL(
-
         new Blob(
-
             [
-
                 header + rows.join("\r\n")
-
             ],
-
             {
-
                 type: "text/csv;charset=utf-8"
-
             }
-
         )
-
     );
-
 
     const link = document.createElement("a");
 
-
     link.href = url;
 
-
     link.download =
-
         "ganhadores-usina-ester.csv";
-
-
     document.body.appendChild(link);
-
     link.click();
-
     link.remove();
 
-
     setTimeout(
-
         () => URL.revokeObjectURL(url),
-
         1000
-
     );
-
 }
-
 
 // =========================================
 // 14. MODO TELÃO
@@ -3663,10 +5098,7 @@ function initialize() {
         "Central de Sorteios - Usina Ester | " +
 
         "Sistema inicializado."
-
     );
-
 }
-
 
 initialize();
