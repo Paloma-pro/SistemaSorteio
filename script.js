@@ -15,18 +15,14 @@ const KEY = "ester-sorteio-v1";
 // TEMPOS DAS ANIMAÇÕES
 
 const DRAW_DURATION = 3200;
-
 const GROW_DURATION = 2400;
-
 const HARVEST_DURATION = 5200;
-
 const TRUCK_ENTRY_DURATION = 800;
-
 const TRUCK_LOADING_DURATION = 1800;
-
 const TRUCK_EXIT_DURATION = 1000;
-
 const EXTRACTION_DURATION = 5300;
+const EVAPORATION_DURATION = 5300;
+const CRYSTALLIZATION_DURATION = 5300;
 
 
 // PESAGEM E COLETA DE AMOSTRA
@@ -59,15 +55,17 @@ const UNLOAD_DROP_DURATION = 600;
 const UNLOAD_RETURN_DURATION = 600;
 const UNLOAD_EXIT_DURATION = 1100;
 
-const UNLOAD_DURATION =
-    UNLOAD_ENTRY_DURATION +
-    UNLOAD_LOWER_DURATION +
-    UNLOAD_LIFT_DURATION +
-    UNLOAD_TRANSFER_DURATION +
-    UNLOAD_DROP_DURATION +
-    UNLOAD_RETURN_DURATION +
-    UNLOAD_EXIT_DURATION;
+// const UNLOAD_DURATION =
+//     UNLOAD_ENTRY_DURATION +
+//     UNLOAD_LOWER_DURATION +
+//     UNLOAD_LIFT_DURATION +
+//     UNLOAD_TRANSFER_DURATION +
+//     UNLOAD_DROP_DURATION +
+//     UNLOAD_RETURN_DURATION +
+//     UNLOAD_EXIT_DURATION;
 
+// DESCARGA LATERAL DA CANA - HILO
+const UNLOAD_DURATION = 5300;
 
 // CONTROLE DO SISTEMA
 
@@ -1934,9 +1932,7 @@ async function harvestCane() {
     stage.classList.add("working");
 
 
-    $("status").textContent =
-
-        "COLHENDO CONQUISTAS...";
+$   ("status").textContent = "SORTEANDO...";
 
 
     $("hint").textContent =
@@ -2136,9 +2132,7 @@ async function loadCaneTruck() {
 
     // ENTRADA DA COLHEDORA
 
-    $("status").textContent =
-
-        "TRANSPORTE DA CANA";
+    $("status").textContent = "SORTEANDO...";
 
 
     $("hint").textContent =
@@ -2191,9 +2185,7 @@ async function loadCaneTruck() {
 
     // TRANSFERÊNCIA DA CANA
 
-    $("status").textContent =
-
-        "CARREGANDO A CANA...";
+    $("status").textContent = "SORTEANDO...";
 
 
     $("hint").textContent =
@@ -2210,9 +2202,7 @@ async function loadCaneTruck() {
 
     // CARREGAMENTO CONCLUÍDO
 
-    $("status").textContent =
-
-        "CARREGAMENTO CONCLUÍDO";
+    $("status").textContent = "SORTEANDO...";
 
 
     $("hint").textContent =
@@ -2331,9 +2321,7 @@ async function weighAndSample() {
            DURAÇÃO: 1,2 SEGUNDOS
         ================================== */
 
-        $("status").textContent =
-
-            "ENTRADA NA BALANÇA";
+        $("status").textContent = "SORTEANDO...";
 
 
         $("hint").textContent =
@@ -2361,9 +2349,7 @@ async function weighAndSample() {
            DURAÇÃO: 0,8 SEGUNDOS
         ================================== */
 
-        $("status").textContent =
-
-            "PESAGEM DO CAMINHÃO";
+        $("status").textContent = "SORTEANDO...";
 
 
         $("hint").textContent =
@@ -2405,9 +2391,7 @@ async function weighAndSample() {
            DURAÇÃO: 2,2 SEGUNDOS
         ================================== */
 
-        $("status").textContent =
-
-            "COLETA DE AMOSTRA";
+        $("status").textContent = "SORTEANDO...";
 
 
         $("hint").textContent =
@@ -2517,9 +2501,7 @@ async function weighAndSample() {
         );
 
 
-        $("status").textContent =
-
-            "AMOSTRA COLETADA";
+        $("status").textContent = "SORTEANDO...";   
 
 
         $("hint").textContent =
@@ -2561,241 +2543,817 @@ async function weighAndSample() {
 
 
 // QUINTA ETAPA: DESCARGA DA CANA
+// 
+
+
 async function unloadCaneTruck() {
     const stage = $("stage");
     const scene = $("agricultureScene");
-    const truck = $("caneTruck");
-    const load = $("truckLoad");
 
     hideVehicles();
     setField("empty", true);
 
     stage.classList.add("working");
 
-    const truckX = 220;
-    const sourceX = 329;
-    const targetX = 780;
+    $("status").textContent = "SORTEANDO...";
 
-    const station = createSVGElement("g");
-    const crane = createSVGElement("g");
-
-    // Estrutura industrial e moega
-    station.innerHTML = `
-        <path d="M155 395 V185 H875 V395"
-              fill="none" stroke="#35434E"
-              stroke-width="20"/>
-
-        <path d="M155 395 V185 H875 V395"
-              fill="none" stroke="#A3B0B9"
-              stroke-width="11"/>
-
-        <path d="M155 240 L210 185
-                 M820 185 L875 240"
-              fill="none" stroke="#75848E"
-              stroke-width="8"/>
-
-        <rect x="135" y="390" width="40"
-              height="10" rx="2" fill="#35434E"/>
-
-        <rect x="855" y="390" width="40"
-              height="10" rx="2" fill="#35434E"/>
-
-        <!-- Moega -->
-        <path d="M695 320 H865
-                 L825 375 H735 Z"
-              fill="#75848E" stroke="#35434E"
-              stroke-width="3"/>
-
-        <path d="M695 320 H865 L855 332 H705 Z"
-              fill="#A3B0B9"/>
-
-        <path d="M735 375 L720 400
-                 M825 375 L840 400"
-              stroke="#475760" stroke-width="9"/>
-
-        <rect x="760" y="374" width="40"
-              height="22" fill="#52616B"/>
-
-        <path id="unloadPile"
-              d="M705 320 L724 304 L744 309
-                 L770 288 L793 302 L817 298
-                 L855 320 Z"
-              fill="#899A4E" opacity="0"/>
-    `;
-
-    scene.insertBefore(station, $("harvester"));
-
-    // Garra suspensa
-    crane.innerHTML = `
-        <rect x="-23" y="173" width="46"
-              height="25" rx="4"
-              fill="#D8B64B" stroke="#67582D"
-              stroke-width="2"/>
-
-        <line id="unloadCable"
-              x1="0" y1="198" x2="0" y2="225"
-              stroke="#475760" stroke-width="4"/>
-
-        <g id="unloadGrab">
-            <rect x="-16" y="-7" width="32"
-                  height="15" rx="3"
-                  fill="#D8B64B"/>
-
-            <path d="M-12 5 L-25 21 L-10 34"
-                  fill="none" stroke="#64737C"
-                  stroke-width="7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"/>
-
-            <path d="M12 5 L25 21 L10 34"
-                  fill="none" stroke="#64737C"
-                  stroke-width="7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"/>
-
-            <g id="unloadBundle" opacity="0"></g>
-        </g>
-    `;
-
-    scene.appendChild(crane);
-
-    const bundle = $("unloadBundle");
-    const pile = $("unloadPile");
-
-    const falling = createSVGElement("g", {
-        opacity: "0"
+    const station = createSVGElement("g", {
+        id: "hiloScene",
+        transform: "translate(80 64) scale(0.84)"
     });
 
-    scene.appendChild(falling);
-
-    // Pequenos pedaços de cana
-    const colors = [
-        "#91B65D",
-        "#A4BF70",
-        "#7E9F4D",
-        "#B0C77A",
-        "#B6A66A"
-    ];
-
-    for (let i = 0; i < 36; i++) {
-        const x = (i * 23) % 90 - 45;
-        const y = 12 + (i * 13) % 24;
-
-        const stalk = createSVGElement("line", {
-            x1: x,
-            y1: y,
-            x2: x + 18,
-            y2: y - 8,
-            stroke: colors[i % colors.length],
-            "stroke-width": 5,
-            "stroke-linecap": "round"
-        });
-
-        bundle.appendChild(stalk);
-        falling.appendChild(stalk.cloneNode(true));
-    }
-
-    function positionGrab(x, y) {
-        crane.setAttribute(
-            "transform",
-            `translate(${x} 0)`
-        );
-
-        $("unloadGrab").setAttribute(
-            "transform",
-            `translate(0 ${y})`
-        );
-
-        $("unloadCable").setAttribute("y2", y);
-    }
-
     try {
-        positionGrab(sourceX, 225);
+        station.innerHTML = `
+            <defs>
+                <linearGradient id="hlSteel" x1="0" y1="0" x2="0" y2="1">
+                    <stop stop-color="#C3CFD8"/>
+                    <stop offset=".5" stop-color="#8193A3"/>
+                    <stop offset="1" stop-color="#465969"/>
+                </linearGradient>
 
-        load.style.transform = "scaleY(1)";
+                <linearGradient id="hlBlue" x1="0" y1="0" x2="0" y2="1">
+                    <stop stop-color="#657DB9"/>
+                    <stop offset="1" stop-color="#2C3776"/>
+                </linearGradient>
 
-        // 1. Entrada do caminhão carregado
-        await moveVehicle(
-            truck,
-            -480,
-            truckX,
-            TRUCK_Y,
-            UNLOAD_ENTRY_DURATION
+                <linearGradient id="hlGold">
+                    <stop stop-color="#92752E"/>
+                    <stop offset=".5" stop-color="#E4C66C"/>
+                    <stop offset="1" stop-color="#AA8A3C"/>
+                </linearGradient>
+
+                <pattern id="hlCane" width="22" height="17"
+                    patternUnits="userSpaceOnUse">
+
+                    <rect width="22" height="17" fill="#89994F"/>
+
+                    <path d="M2 4L10 8 M13 2L20 7
+                             M3 15L11 11 M15 13L21 16"
+                        stroke="#C4CF8A"
+                        stroke-width="3"
+                        stroke-linecap="round"/>
+
+                    <path d="M2 10L7 13 M12 8L19 10"
+                        stroke="#637B37"
+                        stroke-width="2.4"/>
+
+                    <path d="M5 2L6 4 M12 16L13 13"
+                        stroke="#E0DCA3"
+                        stroke-width="2"/>
+                </pattern>
+
+                <clipPath id="hlBeltClip">
+                    <path d="M497 338H922L907 366H513Z"/>
+                </clipPath>
+
+                <g id="hlTire">
+                    <rect x="-24" y="-37"
+                        width="48" height="74" rx="15"
+                        fill="#1D2631"
+                        stroke="#151D28" stroke-width="3"/>
+
+                    <path d="M-17 -26l8 8 m-8 3l8 8
+                             m-8 3l8 8 m-8 3l8 8 m-8 3l8 8
+                             M17 -26l-8 8 m8 3l-8 8
+                             m8 3l-8 8 m8 3l-8 8 m8 3l-8 8"
+                        stroke="#36434E" stroke-width="4"/>
+
+                    <rect x="-8" y="-25"
+                        width="16" height="50" rx="6"
+                        fill="url(#hlSteel)"
+                        stroke="#354551" stroke-width="2"/>
+
+                    <rect x="-3" y="-19"
+                        width="6" height="38" rx="3"
+                        fill="#C4D0D8"/>
+                </g>
+            </defs>
+
+            <!-- GALPÃO INDUSTRIAL -->
+
+            <g fill="none" stroke="#98A9CE"
+                stroke-width="4" opacity=".26">
+
+                <path d="M65 371V107L500 32 935 107V371
+                         M65 107H935
+                         M120 107V371
+                         M880 107V371
+                         M380 107V371
+                         M650 107V371"/>
+
+                <path d="M65 107L230 79 380 107
+                         500 32 650 107 780 81 935 107"/>
+
+                <path d="M120 110L157 149
+                         M880 110L843 149"/>
+            </g>
+
+            <!-- ILUMINAÇÃO -->
+
+            <g fill="#FFF2BF" opacity=".55">
+                <rect x="203" y="104" width="52" height="5" rx="2"/>
+                <rect x="474" y="104" width="52" height="5" rx="2"/>
+                <rect x="757" y="104" width="52" height="5" rx="2"/>
+            </g>
+
+            <ellipse cx="510" cy="375"
+                rx="445" ry="12"
+                fill="#141C3D" opacity=".45"/>
+
+            <path d="M63 372H939"
+                stroke="#8190B2" stroke-width="2"/>
+
+            <!-- ESTRUTURA DO HILO -->
+
+            <path d="M823 75H855V337H823Z"
+                fill="#B3974A" opacity=".22"/>
+
+            <path d="M823 76V337 M855 76V337"
+                stroke="url(#hlGold)" stroke-width="8"/>
+
+            <g stroke="#C6A650" stroke-width="4" fill="none">
+                <path d="M823 82L855 124L823 166
+                         L855 208L823 250L855 292L823 334"/>
+
+                <path d="M855 82L823 124L855 166
+                         L823 208L855 250L823 292L855 334"/>
+            </g>
+
+            <path d="M823 76L717 52L710 78L823 116Z"
+                fill="#E5C76C" fill-opacity=".18"
+                stroke="#BDA050" stroke-width="5"
+                stroke-linejoin="round"/>
+
+            <path d="M717 52L760 92L772 64L823 116
+                     M710 78L772 64L823 76"
+                stroke="#C9AB55"
+                stroke-width="4" fill="none"/>
+
+            <rect x="811" y="329"
+                width="57" height="14" rx="3"
+                fill="url(#hlSteel)"
+                stroke="#394B5B" stroke-width="2"/>
+
+            <!-- CABO DE AÇO -->
+
+            <path id="hlCable"
+                fill="none" stroke="#C1CCD9"
+                stroke-width="3.5"
+                stroke-linejoin="round"
+                opacity="0"/>
+
+            <path d="M720 66L839 95V293"
+                fill="none"
+                stroke="#37475A" stroke-width="3"/>
+
+            <!-- POLIA -->
+
+            <g transform="translate(720 66)">
+                <g id="hlPulley">
+                    <circle r="15"
+                        fill="#465B70"
+                        stroke="#263849" stroke-width="3"/>
+
+                    <circle r="10"
+                        fill="url(#hlSteel)"
+                        stroke="#AABAC8"/>
+
+                    <path d="M-8 0H8 M0 -8V8"
+                        stroke="#546A7F" stroke-width="2.5"/>
+
+                    <circle r="4" fill="#D4E1E9"/>
+                </g>
+            </g>
+
+            <!-- MOTOR DO GUINCHO -->
+
+            <rect x="818" y="277"
+                width="43" height="41" rx="5"
+                fill="url(#hlBlue)"
+                stroke="#18264A" stroke-width="2"/>
+
+            <circle cx="839" cy="297" r="12"
+                fill="url(#hlSteel)"
+                stroke="#43576A" stroke-width="2"/>
+
+            <circle cx="839" cy="297" r="4"
+                fill="#34495E"/>
+
+            <!-- CARRETA VISTA POR TRÁS -->
+
+            <g id="hlTrailer">
+
+                <ellipse cx="355" cy="370"
+                    rx="145" ry="7"
+                    fill="#111A33" opacity=".45"/>
+
+                <!-- EIXO E RODAS -->
+
+                <path d="M278 337H437"
+                    stroke="#273B4B" stroke-width="13"/>
+
+                <path d="M278 301V329 M437 301V329"
+                    stroke="#71818F" stroke-width="12"/>
+
+                <use href="#hlTire"
+                    transform="translate(278 332)"/>
+
+                <use href="#hlTire"
+                    transform="translate(437 332)"/>
+
+                <!-- CHASSI FIXO -->
+
+                <rect x="249" y="280"
+                    width="222" height="27" rx="3"
+                    fill="url(#hlSteel)"
+                    stroke="#394B5A" stroke-width="2"/>
+
+                <rect x="228" y="278"
+                    width="263" height="14" rx="3"
+                    fill="#5A6E80"
+                    stroke="#263B4E" stroke-width="2"/>
+
+                <rect x="236" y="289"
+                    width="16" height="7" rx="2"
+                    fill="#CE544B"/>
+
+                <rect x="469" y="289"
+                    width="15" height="7" rx="2"
+                    fill="#CE544B"/>
+
+                <path d="M261 290H280 M290 290H309
+                         M414 290H433 M443 290H462"
+                    stroke="#E2E7E8" stroke-width="3"/>
+
+                <path d="M440 278L465 253L490 253V279Z"
+                    fill="url(#hlSteel)"
+                    stroke="#405567" stroke-width="2"/>
+
+                <!-- FUNDO DA CAIXA BASCULANTE -->
+
+                <g id="hlBoxBack">
+                    <path d="M-218 -119H0V0H-218Z"
+                        fill="#B8C9DB"
+                        fill-opacity=".32"
+                        stroke="#7088A4" stroke-width="2"/>
+
+                    <path d="M-208 -109H-10V-10H-208Z"
+                        fill="#66809B"
+                        fill-opacity=".13"/>
+                </g>
+
+                <!-- CARGA DE CANA -->
+
+                <path id="hlLoad"
+                    fill="url(#hlCane)"
+                    stroke="#758A43" stroke-width="1.4"/>
+
+                <!-- ESTRUTURA DA CAIXA -->
+
+                <g id="hlBoxFront" fill="none">
+
+                    <path d="M-218 -119V0H0V-119"
+                        stroke="#1C2D60" stroke-width="10"
+                        stroke-linejoin="round"/>
+
+                    <path d="M-218 -119V0H0V-119"
+                        stroke="#617AB1" stroke-width="4"
+                        stroke-linejoin="round"/>
+
+                    <path d="M-208 -109V-10H-10V-109"
+                        stroke="#A8BBCA"
+                        stroke-width="2.5" opacity=".65"/>
+
+                    <path d="M-221 -116H-209 M-5 -116H5"
+                        stroke="#283E73"
+                        stroke-width="8"
+                        stroke-linecap="round"/>
+
+                    <circle cx="-218" cy="0" r="7"
+                        fill="#DFBD61"
+                        stroke="#887135" stroke-width="2.5"/>
+                </g>
+
+                <!-- PIVÔ FIXO -->
+
+                <circle cx="465" cy="270" r="11"
+                    fill="#D9B85C"
+                    stroke="#937633" stroke-width="3"/>
+
+                <circle cx="465" cy="270" r="4"
+                    fill="#615839"/>
+            </g>
+
+            <!-- MESA ALIMENTADORA -->
+
+            <path d="M492 334H929L912 370H510Z"
+                fill="#35495B"
+                stroke="#A6B9C8" stroke-width="2.5"/>
+
+            <g clip-path="url(#hlBeltClip)">
+
+                <rect x="491" y="338"
+                    width="442" height="28"
+                    fill="#273746"/>
+
+                <path id="hlBeltLines"
+                    fill="none"
+                    stroke="#91A4B5" stroke-width="3"/>
+            </g>
+
+            <g fill="#788C9E"
+                stroke="#B5C4CE" stroke-width="2.5">
+
+                <circle cx="515" cy="352" r="12"/>
+                <circle cx="907" cy="352" r="12"/>
+            </g>
+
+            <path d="M493 334H929"
+                stroke="#C3D0DA" stroke-width="4"/>
+
+            <rect x="523" y="370"
+                width="15" height="5" rx="1"
+                fill="#75899D"/>
+
+            <rect x="883" y="370"
+                width="15" height="5" rx="1"
+                fill="#75899D"/>
+
+            <!-- CANA DESCARREGADA -->
+
+            <path id="hlPile"
+                fill="url(#hlCane)"
+                stroke="#8C9E52" stroke-width="1.2"/>
+
+            <g id="hlParticles"></g>
+        `;
+
+        scene.appendChild(station);
+
+        // =====================================
+        // FUNÇÕES AUXILIARES
+        // =====================================
+
+        const el = id => station.querySelector("#" + id);
+
+        const attr = (id, key, value) =>
+            el(id).setAttribute(key, value);
+
+        const clamp = value =>
+            Math.max(0, Math.min(1, value));
+
+        const phase = (t, start, end) =>
+            clamp((t - start) / (end - start));
+
+        const pivotX = 465;
+        const pivotY = 270;
+
+        const boxWidth = 218;
+        const boxHeight = 119;
+
+        const initialArea =
+            boxWidth * boxHeight * .79;
+
+        function tiltAt(t) {
+            return 112 *
+                ease(phase(t, 1.05, 2.65)) *
+                (1 - ease(phase(t, 3.2, 4.25)));
+        }
+
+        function rotatePoint(x, y, angle) {
+            const rad = angle * Math.PI / 180;
+
+            return [
+                pivotX + x * Math.cos(rad) - y * Math.sin(rad),
+                pivotY + x * Math.sin(rad) + y * Math.cos(rad)
+            ];
+        }
+
+        function boxAt(angle) {
+            return [
+                [-boxWidth, -boxHeight],
+                [0, -boxHeight],
+                [0, 0],
+                [-boxWidth, 0]
+            ].map(point =>
+                rotatePoint(point[0], point[1], angle)
+            );
+        }
+
+        // Recorta a carga para manter sua superfície
+        // horizontal durante o tombamento.
+
+        function clipPolygon(polygon, y) {
+            const result = [];
+
+            for (let i = 0; i < polygon.length; i++) {
+                const a = polygon[i];
+
+                const b =
+                    polygon[(i + 1) % polygon.length];
+
+                const insideA = a[1] >= y;
+                const insideB = b[1] >= y;
+
+                if (insideA) {
+                    result.push(a);
+                }
+
+                if (insideA !== insideB) {
+                    const p =
+                        (y - a[1]) / (b[1] - a[1]);
+
+                    result.push([
+                        a[0] + (b[0] - a[0]) * p,
+                        y
+                    ]);
+                }
+            }
+
+            return result;
+        }
+
+        function polygonArea(polygon) {
+            let area = 0;
+
+            for (let i = 0; i < polygon.length; i++) {
+                const a = polygon[i];
+
+                const b =
+                    polygon[(i + 1) % polygon.length];
+
+                area += a[0] * b[1] - b[0] * a[1];
+            }
+
+            return Math.abs(area) * .5;
+        }
+
+        function capacity(angle) {
+            const topLeft =
+                rotatePoint(-boxWidth, -boxHeight, angle);
+
+            const topRight =
+                rotatePoint(0, -boxHeight, angle);
+
+            return polygonArea(
+                clipPolygon(
+                    boxAt(angle),
+                    Math.max(topLeft[1], topRight[1])
+                )
+            );
+        }
+
+        function amountAt(t) {
+            const peak =
+                112 * ease(phase(t, 1.05, 2.65));
+
+            return Math.min(
+                initialArea,
+                capacity(peak)
+            );
+        }
+
+        function loadPath(polygon, amount) {
+            if (amount < 1) return "";
+
+            let low = Math.min(
+                ...polygon.map(point => point[1])
+            );
+
+            let high = Math.max(
+                ...polygon.map(point => point[1])
+            );
+
+            for (let i = 0; i < 20; i++) {
+                const middle = (low + high) / 2;
+
+                const area = polygonArea(
+                    clipPolygon(polygon, middle)
+                );
+
+                if (area > amount) {
+                    low = middle;
+                } else {
+                    high = middle;
+                }
+            }
+
+            const points = clipPolygon(
+                polygon,
+                (low + high) / 2
+            );
+
+            if (!points.length) return "";
+
+            return "M" + points.map(point =>
+                point.map(n => n.toFixed(2)).join(" ")
+            ).join("L") + "Z";
+        }
+
+        // =====================================
+        // PARTÍCULAS DE CANA PICADA
+        // =====================================
+
+        const colors = [
+            "#C4CF8A",
+            "#A5B76A",
+            "#637B37",
+            "#8B9F50",
+            "#D8DFA2"
+        ];
+
+        const particles = Array.from(
+            { length: 125 },
+            (_, i) => {
+                const particle = createSVGElement("path", {
+                    d: `M-3 0h${5 + i % 5}`,
+                    stroke: colors[i % colors.length],
+                    "stroke-width": 2.5 + i % 3 * .5,
+                    "stroke-linecap": "round",
+                    opacity: 0
+                });
+
+                el("hlParticles").appendChild(particle);
+
+                const birth =
+                    1.25 + i / 124 * 1.45;
+
+                const angle = tiltAt(birth);
+
+                const lip = rotatePoint(
+                    0,
+                    -boxHeight,
+                    angle
+                );
+
+                const rate =
+                    amountAt(birth - .025) -
+                    amountAt(birth + .025);
+
+                const flight = Math.sqrt(
+                    Math.max(3, 334 - lip[1]) / 440
+                );
+
+                return {
+                    element: particle,
+                    birth,
+                    lip,
+                    rate,
+                    flight,
+                    index: i
+                };
+            }
         );
 
-        // 2. Descida da garra
-        await tween(UNLOAD_LOWER_DURATION, p => {
-            positionGrab(sourceX, 225 + 35 * ease(p));
-        });
+        // =====================================
+        // ANIMAÇÃO PRINCIPAL
+        // =====================================
 
-        // 3. Retirada da carga
-        bundle.setAttribute("opacity", "1");
+        await tween(UNLOAD_DURATION, progress => {
+            const t =
+                progress * UNLOAD_DURATION / 1000;
 
-        await tween(UNLOAD_LIFT_DURATION, p => {
-            positionGrab(sourceX, 260 - 40 * ease(p));
+            // -----------------------------
+            // CHEGADA E SAÍDA DA CARRETA
+            // -----------------------------
 
-            load.style.transform = `scaleY(${1 - p})`;
-        });
+            const entry =
+                ease(phase(t, 0, 1));
 
-        // 4. Movimentação da garra até a moega
-        await tween(UNLOAD_TRANSFER_DURATION, p => {
-            const x =
-                sourceX + (targetX - sourceX) * ease(p);
+            const exit =
+                ease(phase(t, 4.3, 5.3));
 
-            positionGrab(x, 220);
-        });
+            const scale =
+                1 - .32 * (1 - entry) - .28 * exit;
 
-        // 5. Descarga da cana
-        bundle.setAttribute("opacity", "0");
-        falling.setAttribute("opacity", "1");
+            const shift =
+                -35 * (1 - entry) - 35 * exit;
 
-        await tween(UNLOAD_DROP_DURATION, p => {
-            const y = 220 + 65 * p * p;
-
-            falling.setAttribute(
+            attr(
+                "hlTrailer",
                 "transform",
-                `translate(${targetX} ${y})`
+                `translate(
+                    ${355 * (1 - scale)}
+                    ${370 * (1 - scale) + shift}
+                ) scale(${scale})`
             );
 
-            falling.setAttribute(
+            attr(
+                "hlTrailer",
                 "opacity",
-                String(1 - p)
+                phase(t, 0, .35) *
+                (1 - phase(t, 4.85, 5.3))
             );
 
-            pile.setAttribute("opacity", String(p));
+            // -----------------------------
+            // TOMBAMENTO LATERAL
+            // -----------------------------
+
+            const angle = tiltAt(t);
+
+            const boxTransform =
+                `translate(${pivotX} ${pivotY}) ` +
+                `rotate(${angle})`;
+
+            attr("hlBoxBack", "transform", boxTransform);
+            attr("hlBoxFront", "transform", boxTransform);
+
+            // -----------------------------
+            // CARGA DESLIZANDO
+            // -----------------------------
+
+            const remaining = amountAt(t);
+
+            attr(
+                "hlLoad",
+                "d",
+                loadPath(boxAt(angle), remaining)
+            );
+
+            // -----------------------------
+            // CABO E POLIA
+            // -----------------------------
+
+            const anchor = rotatePoint(
+                -boxWidth,
+                0,
+                angle
+            );
+
+            const cableX =
+                355 * (1 - scale) + anchor[0] * scale;
+
+            const cableY =
+                370 * (1 - scale) +
+                shift +
+                anchor[1] * scale;
+
+            attr(
+                "hlCable",
+                "d",
+                `M${cableX} ${cableY}L720 66`
+            );
+
+            attr(
+                "hlCable",
+                "opacity",
+                phase(t, .85, 1.05) *
+                (1 - phase(t, 4.23, 4.4))
+            );
+
+            attr(
+                "hlPulley",
+                "transform",
+                `rotate(${-angle * 4})`
+            );
+
+            // -----------------------------
+            // MOVIMENTO DA MESA
+            // -----------------------------
+
+            let belt = "";
+
+            const offset =
+                Math.max(0, t - 1.55) * 70 % 15;
+
+            for (
+                let x = 475 + offset;
+                x < 945;
+                x += 15
+            ) {
+                belt += `M${x} 339l-9 26`;
+            }
+
+            attr("hlBeltLines", "d", belt);
+
+            // -----------------------------
+            // QUEDA DA CANA PICADA
+            // -----------------------------
+
+            particles.forEach(particle => {
+                const {
+                    element,
+                    birth,
+                    lip,
+                    rate,
+                    flight,
+                    index
+                } = particle;
+
+                const age = t - birth;
+                const p = age / flight;
+
+                let x = 0;
+                let y = 0;
+                let opacity = 0;
+
+                if (
+                    age >= 0 &&
+                    p < 1 &&
+                    rate > 1
+                ) {
+                    x =
+                        lip[0] + 5 +
+                        (10 + index % 21) * p;
+
+                    y =
+                        lip[1] + 440 * age * age;
+
+                    opacity = clamp(p * 10);
+
+                } else if (
+                    age >= flight &&
+                    rate > 1
+                ) {
+                    x =
+                        lip[0] + 15 +
+                        (age - flight) * 84 +
+                        index % 7;
+
+                    y = 330 - index % 4;
+
+                    opacity = x < 920 ? 1 : 0;
+                }
+
+                element.setAttribute(
+                    "transform",
+                    `translate(${x} ${y}) ` +
+                    `rotate(${index * 31 + age * 170})`
+                );
+
+                element.setAttribute(
+                    "opacity",
+                    opacity
+                );
+            });
+
+            // -----------------------------
+            // ACÚMULO DE CANA NA MESA
+            // -----------------------------
+
+            const dumped = clamp(
+                1 - remaining / initialArea
+            );
+
+            const growth =
+                ease(phase(t, 1.5, 2.85)) * dumped;
+
+            const drift =
+                Math.max(0, t - 2.8) * 66;
+
+            const start = 510 + drift;
+
+            const end = Math.min(
+                920,
+                start + 240 * growth
+            );
+
+            let pile = "";
+
+            if (growth > .002) {
+                pile = `M${start} 333`;
+
+                for (let i = 0; i <= 30; i++) {
+                    const u = i / 30;
+
+                    const x =
+                        start + (end - start) * u;
+
+                    const height =
+                        19 * growth *
+                        Math.pow(Math.sin(Math.PI * u), .8);
+
+                    const y =
+                        333 - height +
+                        Math.sin(i * 2.6) * 2 * growth;
+
+                    pile += `L${x} ${y}`;
+                }
+
+                pile += `L${end} 333Z`;
+            }
+
+            attr("hlPile", "d", pile);
+
+            // -----------------------------
+            // DESAPARECIMENTO SUAVE
+            // -----------------------------
+
+            station.setAttribute(
+                "opacity",
+                1 - ease(phase(t, 5.08, 5.3))
+            );
         });
-
-        falling.setAttribute("opacity", "0");
-        pile.setAttribute("opacity", "1");
-
-        // 6. Retorno da garra
-        await tween(UNLOAD_RETURN_DURATION, p => {
-            const x =
-                targetX + (sourceX - targetX) * ease(p);
-
-            positionGrab(x, 220 + 5 * p);
-        });
-
-        // 7. Saída do caminhão vazio
-        await moveVehicle(
-            truck,
-            truckX,
-            1100,
-            TRUCK_Y,
-            UNLOAD_EXIT_DURATION
-        );
 
     } finally {
-        // Remove completamente o cenário de descarga
         station.remove();
-        crane.remove();
-        falling.remove();
 
         hideVehicles();
 
         stage.classList.remove("working");
     }
 }
+
 
 
 
@@ -3685,9 +4243,7 @@ async function extractCaneJuice() {
         // MENSAGENS DO SORTEIO
         // =================================
 
-        $("status").textContent =
-
-            "EXTRAÇÃO DO CALDO";
+        $("status").textContent = "SORTEANDO...";
 
 
         $("hint").textContent =
@@ -4149,6 +4705,1622 @@ async function extractCaneJuice() {
 
 }
 
+// =========================================
+// SÉTIMA ETAPA: EVAPORAÇÃO E CONCENTRAÇÃO
+// =========================================
+
+async function evaporateAndConcentrate() {
+
+    const stage = $("stage");
+    const scene = $("agricultureScene");
+
+    hideVehicles();
+    setField("empty", true);
+
+    stage.classList.add("working");
+
+    const plant = createSVGElement("g", {
+        id: "evaporationScene",
+        transform: "translate(0 70)"
+    });
+
+    plant.innerHTML = `
+
+        <defs>
+
+            <linearGradient id="evSteel">
+                <stop offset="0%" stop-color="#475D6B"/>
+                <stop offset="20%" stop-color="#9CABB5"/>
+                <stop offset="48%" stop-color="#CBD5DB"/>
+                <stop offset="75%" stop-color="#8296A1"/>
+                <stop offset="100%" stop-color="#435661"/>
+            </linearGradient>
+
+            <linearGradient id="evGlass">
+                <stop offset="0%" stop-color="#15242B"/>
+                <stop offset="50%" stop-color="#34464E"/>
+                <stop offset="100%" stop-color="#172A32"/>
+            </linearGradient>
+
+            <linearGradient
+                id="evLiquid0"
+                x1="0%" y1="0%"
+                x2="0%" y2="100%"
+            >
+                <stop offset="0%" stop-color="#D7D58A"/>
+                <stop offset="100%" stop-color="#A8A34C"/>
+            </linearGradient>
+
+            <linearGradient
+                id="evLiquid1"
+                x1="0%" y1="0%"
+                x2="0%" y2="100%"
+            >
+                <stop offset="0%" stop-color="#D9BA60"/>
+                <stop offset="100%" stop-color="#A47D31"/>
+            </linearGradient>
+
+            <linearGradient
+                id="evLiquid2"
+                x1="0%" y1="0%"
+                x2="0%" y2="100%"
+            >
+                <stop offset="0%" stop-color="#BE8942"/>
+                <stop offset="100%" stop-color="#865020"/>
+            </linearGradient>
+
+            <filter id="evBlur">
+                <feGaussianBlur stdDeviation="5"/>
+            </filter>
+
+        </defs>
+
+        <g id="evPlant">
+
+            <!-- SOMBRA / BASE -->
+
+            <ellipse
+                cx="500"
+                cy="309"
+                rx="465"
+                ry="10"
+                fill="#101734"
+                opacity="0.65"
+            />
+
+            <!-- GALPÃO -->
+
+            <g
+                stroke="#8D9EAE"
+                fill="none"
+                opacity="0.65"
+            >
+
+                <path
+                    d="M48 310 V55 H952 V310
+                       M48 55 L150 12 H850 L952 55"
+                    stroke-width="7"
+                />
+
+                <path
+                    d="M48 55
+                       L150 12
+                       L250 55
+                       L350 12
+                       L450 55
+                       L550 12
+                       L650 55
+                       L750 12
+                       L850 55
+                       L900 34"
+                    stroke-width="4"
+                />
+
+                <path
+                    d="M48 80 H952
+                       M70 80 L110 55
+                       M930 80 L890 55"
+                    stroke-width="4"
+                />
+
+            </g>
+
+            <path
+                d="M36 313 H964"
+                stroke="#91A2AD"
+                stroke-width="5"
+            />
+
+            <!-- TUBULAÇÕES DE VAPOR ENTRE OS TANQUES -->
+
+            <g
+                stroke-linejoin="round"
+                fill="none"
+            >
+
+                <path
+                    d="M234 108 V77 H460 V103
+                       M460 103 V65 H686 V98"
+                    stroke="#34434C"
+                    stroke-width="15"
+                />
+
+                <path
+                    d="M234 108 V77 H460 V103
+                       M460 103 V65 H686 V98"
+                    stroke="#A6B7BF"
+                    stroke-width="10"
+                />
+
+                <path
+                    id="evSteamFlow"
+                    d="M234 108 V77 H460 V103
+                       M460 103 V65 H686 V98"
+                    stroke="#DCE8ED"
+                    stroke-width="4"
+                    stroke-dasharray="8 10"
+                    opacity="0"
+                />
+
+            </g>
+
+            <!-- TUBULAÇÕES DE LÍQUIDO -->
+
+            <g id="evPipes"></g>
+
+            <!-- TANQUES EVAPORADORES -->
+
+            <g id="evVessels"></g>
+
+            <!-- VAPOR -->
+
+            <g id="evSteam"></g>
+
+            <!-- RESERVATÓRIO FINAL -->
+
+            <g>
+
+                <path
+                    d="M822 282 V311
+                       M936 282 V311"
+                    stroke="#8699A3"
+                    stroke-width="9"
+                />
+
+                <rect
+                    x="811"
+                    y="210"
+                    width="138"
+                    height="82"
+                    rx="10"
+                    fill="url(#evSteel)"
+                    stroke="#34434C"
+                    stroke-width="3"
+                />
+
+                <ellipse
+                    cx="880"
+                    cy="210"
+                    rx="69"
+                    ry="10"
+                    fill="#B9C7CE"
+                    stroke="#536773"
+                    stroke-width="2"
+                />
+
+                <rect
+                    x="835"
+                    y="224"
+                    width="90"
+                    height="56"
+                    rx="5"
+                    fill="url(#evGlass)"
+                    stroke="#647A87"
+                    stroke-width="3"
+                />
+
+                <rect
+                    id="evSyrup"
+                    x="837"
+                    y="278"
+                    width="86"
+                    height="0"
+                    rx="3"
+                    fill="url(#evLiquid2)"
+                />
+
+                <path
+                    d="M842 229 V274"
+                    stroke="#FFFFFF"
+                    opacity="0.18"
+                    stroke-width="3"
+                />
+
+                <path
+                    d="M932 233 H941
+                       M932 248 H941
+                       M932 263 H941"
+                    stroke="#34434C"
+                    stroke-width="3"
+                />
+
+            </g>
+
+        </g>
+
+    `;
+
+    scene.appendChild(plant);
+
+    try {
+
+        const positions = [234, 460, 686];
+
+        function make(parent, tag, attrs = {}) {
+
+            const element = createSVGElement(tag, attrs);
+            parent.appendChild(element);
+            return element;
+
+        }
+
+        const clamp = value => Math.max(0, Math.min(1, value));
+
+        // =================================
+        // TUBULAÇÕES DE TRANSFERÊNCIA
+        // =================================
+
+        const pipePaths = [
+            "M40 240 H110 V205 H155",
+            "M295 265 H335 V210 H381",
+            "M521 265 H561 V205 H607",
+            "M747 265 H790 V245 H835"
+        ];
+
+        const pipeColors = [
+            "#D7D58A",
+            "#C3AC56",
+            "#B28A3F",
+            "#A46F31"
+        ];
+
+        const flowPipes = pipePaths.map((d, index) => {
+
+            const parent = $("evPipes");
+
+            make(parent, "path", {
+                d,
+                stroke: "#34434C",
+                "stroke-width": 18,
+                fill: "none",
+                "stroke-linejoin": "round",
+                "stroke-linecap": "round"
+            });
+
+            make(parent, "path", {
+                d,
+                stroke: "#A9BAC2",
+                "stroke-width": 12,
+                fill: "none",
+                "stroke-linejoin": "round",
+                "stroke-linecap": "round"
+            });
+
+            return make(parent, "path", {
+                d,
+                stroke: pipeColors[index],
+                "stroke-width": 6,
+                fill: "none",
+                "stroke-dasharray": "12 9",
+                opacity: 0,
+                "stroke-linejoin": "round",
+                "stroke-linecap": "round"
+            });
+
+        });
+
+        // =================================
+        // CRIAR TANQUES EVAPORADORES
+        // =================================
+
+        const tanks = positions.map((x, index) => {
+
+            const y = 108 - index * 5;
+
+            const group = createSVGElement("g", {
+                transform: `translate(${x} ${y})`
+            });
+
+            group.innerHTML = `
+
+                <path
+                    d="M-52 170 V202
+                       M52 170 V202"
+                    stroke="#8195A0"
+                    stroke-width="12"
+                />
+
+                <path
+                    d="M-58 190 H58
+                       M-52 170 L52 202
+                       M52 170 L-52 202"
+                    stroke="#566C79"
+                    stroke-width="4"
+                    fill="none"
+                />
+
+                <rect
+                    x="-78"
+                    y="0"
+                    width="156"
+                    height="180"
+                    rx="20"
+                    fill="url(#evSteel)"
+                    stroke="#34434C"
+                    stroke-width="4"
+                />
+
+                <ellipse
+                    cx="0"
+                    cy="2"
+                    rx="77"
+                    ry="18"
+                    fill="#B7C7CF"
+                    stroke="#536773"
+                    stroke-width="3"
+                />
+
+                <rect
+                    x="-17"
+                    y="-12"
+                    width="34"
+                    height="15"
+                    rx="3"
+                    fill="#82949E"
+                    stroke="#536773"
+                    stroke-width="2"
+                />
+
+                <rect
+                    x="-81"
+                    y="28"
+                    width="162"
+                    height="9"
+                    rx="2"
+                    fill="#C2CDD2"
+                    stroke="#657986"
+                    stroke-width="2"
+                />
+
+                <rect
+                    x="-81"
+                    y="147"
+                    width="162"
+                    height="9"
+                    rx="2"
+                    fill="#8FA2AD"
+                    stroke="#536773"
+                    stroke-width="2"
+                />
+
+                <rect
+                    x="-40"
+                    y="49"
+                    width="80"
+                    height="90"
+                    rx="7"
+                    fill="#536773"
+                    stroke="#BDC5D2"
+                    stroke-width="3"
+                />
+
+                <rect
+                    x="-34"
+                    y="55"
+                    width="68"
+                    height="78"
+                    rx="4"
+                    fill="url(#evGlass)"
+                />
+
+                <g class="evBubbles"></g>
+
+                <path
+                    d="M-29 61 V128"
+                    stroke="#FFFFFF"
+                    stroke-width="3"
+                    opacity="0.18"
+                />
+
+                <g stroke="#6B7F8B" stroke-width="3">
+                    <path d="M48 58 H60"/>
+                    <path d="M48 78 H60"/>
+                    <path d="M48 98 H60"/>
+                    <path d="M48 118 H60"/>
+                </g>
+
+                <circle
+                    cx="53"
+                    cy="15"
+                    r="9"
+                    fill="#E0E6E9"
+                    stroke="#506572"
+                    stroke-width="3"
+                />
+
+                <path
+                    d="M53 15 L57 11"
+                    stroke="#4B5D67"
+                    stroke-width="2"
+                    fill="none"
+                />
+
+                <path
+                    d="M-73 171 H73"
+                    stroke="#C9D5DA"
+                    stroke-width="3"
+                    fill="none"
+                />
+
+                <path
+                    d="M-64 42 V144"
+                    stroke="#E1E8EB"
+                    stroke-width="4"
+                    opacity="0.5"
+                    fill="none"
+                />
+
+                <path
+                    d="M77 60 H89 V150 H77"
+                    stroke="#788D9A"
+                    stroke-width="8"
+                    fill="none"
+                />
+
+            `;
+
+            $("evVessels").appendChild(group);
+
+            const bubbleGroup = group.querySelector(".evBubbles");
+
+            const liquid = make(bubbleGroup, "rect", {
+                x: -34,
+                y: 133,
+                width: 68,
+                height: 0,
+                rx: 3,
+                fill: `url(#evLiquid${index})`
+            });
+
+            const foam = make(bubbleGroup, "path", {
+                fill: "none",
+                stroke: "#F3E2AC",
+                "stroke-width": 2,
+                opacity: 0
+            });
+
+            const dots = Array.from({ length: 15 }, (_, j) =>
+
+                make(bubbleGroup, "circle", {
+                    r: 1.5 + (j % 3),
+                    fill: "#FFEDC4",
+                    opacity: 0
+                })
+
+            );
+
+            return { liquid, foam, dots };
+
+        });
+
+        // =================================
+        // VAPOR
+        // =================================
+
+        const steamClouds = positions.flatMap((x, tankIndex) =>
+
+            Array.from({ length: 8 }, (_, i) => {
+
+                const cloud = make($("evSteam"), "ellipse", {
+                    fill: "#DCE8EF",
+                    filter: "url(#evBlur)",
+                    opacity: 0
+                });
+
+                return {
+                    element: cloud,
+                    x,
+                    tankIndex,
+                    i
+                };
+
+            })
+
+        );
+
+        // =================================
+        // MENSAGENS
+        // =================================
+
+        $("status").textContent = "SORTEANDO...";
+
+        $("hint").textContent =
+            "Concentrando o caldo para as próximas etapas.";
+
+        // =================================
+        // ANIMAÇÃO PRINCIPAL
+        // =================================
+
+        await tween(EVAPORATION_DURATION, progress => {
+
+            const t = progress * EVAPORATION_DURATION;
+            const fadeOut = clamp((5100 - t) / 300);
+
+            // -----------------------------
+            // TANQUES
+            // -----------------------------
+
+            tanks.forEach(({ liquid, foam, dots }, index) => {
+
+                const start = index * 750;
+                const fill = clamp((t - start) / 1250);
+                const concentrate = clamp((t - start - 1250) / 2200);
+
+                const height = fill * (70 - concentrate * 30);
+                const y = 133 - height;
+
+                liquid.setAttribute("y", y);
+                liquid.setAttribute("height", height);
+
+                const wave = Math.sin(t / 100 + index) * 2;
+
+                foam.setAttribute(
+                    "d",
+                    `M-32 ${y + 2}
+                     Q-15 ${y + wave} 0 ${y + 2}
+                     T32 ${y + 2}`
+                );
+
+                foam.setAttribute(
+                    "opacity",
+                    fill > 0.1 ? 0.7 : 0
+                );
+
+                dots.forEach((dot, j) => {
+
+                    const q = (t / 750 + j / 15) % 1;
+
+                    dot.setAttribute(
+                        "cx",
+                        -28 + (j * 17) % 56 + Math.sin(q * 6 + j) * 2
+                    );
+
+                    dot.setAttribute(
+                        "cy",
+                        130 - q * Math.max(0, height - 4)
+                    );
+
+                    const opacity =
+                        fill > 0.2 && t < 4700
+                            ? 0.65 * Math.sin(Math.PI * q)
+                            : 0;
+
+                    dot.setAttribute("opacity", opacity);
+
+                });
+
+            });
+
+            // -----------------------------
+            // FLUXO ENTRE TUBULAÇÕES
+            // -----------------------------
+
+            flowPipes.forEach((pipe, index) => {
+
+                pipe.setAttribute(
+                    "opacity",
+                    t > index * 950 && t < 4700 ? 1 : 0
+                );
+
+                pipe.setAttribute(
+                    "stroke-dashoffset",
+                    -t / (11 + index * 3)
+                );
+
+            });
+
+            // -----------------------------
+            // FLUXO DE VAPOR
+            // -----------------------------
+
+            $("evSteamFlow").setAttribute(
+                "opacity",
+                t > 900 && t < 4700 ? 0.9 : 0
+            );
+
+            $("evSteamFlow").setAttribute(
+                "stroke-dashoffset",
+                -t / 12
+            );
+
+            // -----------------------------
+            // NUVENS DE VAPOR
+            // -----------------------------
+
+            steamClouds.forEach(({ element, x, tankIndex, i }) => {
+
+                const q = (t / 1500 + i / 8) % 1;
+
+                element.setAttribute(
+                    "cx",
+                    x + Math.sin(q * 5 + i) * 12 + q * 10
+                );
+
+                element.setAttribute(
+                    "cy",
+                    95 - tankIndex * 5 - q * 68
+                );
+
+                element.setAttribute("rx", 4 + q * 15);
+                element.setAttribute("ry", 4 + q * 8);
+
+                const opacity =
+                    t > 650 + tankIndex * 400 && t < 4750
+                        ? 0.38 * Math.sin(Math.PI * q)
+                        : 0;
+
+                element.setAttribute("opacity", opacity);
+
+            });
+
+            // -----------------------------
+            // RESERVATÓRIO FINAL
+            // -----------------------------
+
+            const syrup = clamp((t - 2900) / 1800);
+
+            $("evSyrup").setAttribute(
+                "y",
+                278 - 49 * syrup
+            );
+
+            $("evSyrup").setAttribute(
+                "height",
+                49 * syrup
+            );
+
+            // -----------------------------
+            // DESAPARECIMENTO SUAVE
+            // -----------------------------
+
+            $("evPlant").setAttribute(
+                "opacity",
+                t > 4800 ? fadeOut : 1
+            );
+
+        });
+
+    } finally {
+
+        plant.remove();
+
+        hideVehicles();
+
+        stage.classList.remove("working");
+
+    }
+
+}
+
+
+// =========================================
+// OITAVA ETAPA: CRISTALIZAÇÃO E CENTRIFUGAÇÃO
+// =========================================
+
+async function crystallizeAndCentrifuge() {
+    const stage = $("stage");
+    const scene = $("agricultureScene");
+
+    hideVehicles();
+    setField("empty", true);
+
+    stage.classList.add("working");
+
+    $("status").textContent = "SORTEANDO...";
+
+    const plant = createSVGElement("g", {
+        id: "crystallizationScene",
+        transform: "translate(80 64) scale(0.84)"
+    });
+
+    try {
+        plant.innerHTML = `
+            <defs>
+                <!-- METAL DOS EQUIPAMENTOS -->
+
+                <linearGradient id="crSteel">
+                    <stop stop-color="#596C7D"/>
+                    <stop offset=".23" stop-color="#D3DCE2"/>
+                    <stop offset=".47" stop-color="#96A7B5"/>
+                    <stop offset=".75" stop-color="#C3D0DA"/>
+                    <stop offset="1" stop-color="#526473"/>
+                </linearGradient>
+
+                <linearGradient id="crDark">
+                    <stop stop-color="#354453"/>
+                    <stop offset=".45" stop-color="#8798A6"/>
+                    <stop offset="1" stop-color="#465363"/>
+                </linearGradient>
+
+                <!-- XAROPE -->
+
+                <linearGradient id="crAmber"
+                    x1="0" y1="0" x2="0" y2="1">
+
+                    <stop stop-color="#DCB06B"/>
+                    <stop offset="1" stop-color="#9A572E"/>
+                </linearGradient>
+
+                <!-- MEL -->
+
+                <linearGradient id="crHoney"
+                    x1="0" y1="0" x2="0" y2="1">
+
+                    <stop stop-color="#A26537"/>
+                    <stop offset="1" stop-color="#4E2817"/>
+                </linearGradient>
+
+                <!-- AÇÚCAR -->
+
+                <linearGradient id="crWhite"
+                    x1="0" y1="0" x2="0" y2="1">
+
+                    <stop stop-color="#FFFDF4"/>
+                    <stop offset="1" stop-color="#CDD2D3"/>
+                </linearGradient>
+
+                <pattern id="crSugarPattern"
+                    width="10" height="7"
+                    patternUnits="userSpaceOnUse">
+
+                    <rect width="10" height="7"
+                        fill="#F0EEE4"/>
+
+                    <g fill="#FFFFFF">
+                        <circle cx="2" cy="2" r="1"/>
+                        <circle cx="7" cy="4" r=".9"/>
+                    </g>
+
+                    <g fill="#CBD0CC">
+                        <circle cx="4" cy="6" r=".65"/>
+                        <circle cx="9" cy="1" r=".7"/>
+                    </g>
+                </pattern>
+
+                <!-- RECORTES DOS VISORES -->
+
+                <clipPath id="crTankClip">
+                    <rect x="196" y="157"
+                        width="115" height="104" rx="12"/>
+                </clipPath>
+
+                <clipPath id="crHoneyClip">
+                    <rect x="752" y="207"
+                        width="93" height="81" rx="8"/>
+                </clipPath>
+
+                <clipPath id="crBeltClip">
+                    <rect x="509" y="319"
+                        width="212" height="17" rx="8"/>
+                </clipPath>
+            </defs>
+
+            <!-- =================================
+                 GALPÃO INDUSTRIAL
+            ================================== -->
+
+            <ellipse cx="500" cy="358"
+                rx="433" ry="17"
+                fill="#101835" opacity=".5"/>
+
+            <g stroke="#A5B5CC" stroke-width="5"
+                fill="none" opacity=".33">
+
+                <path d="M76 352V112L500 42 924 112V352
+                         M76 112H924
+                         M128 112V352
+                         M386 112V352
+                         M663 112V352
+                         M876 112V352"/>
+
+                <path d="M76 112L250 83 386 112
+                         500 42 663 112 750 83 924 112"/>
+
+                <path d="M128 115L166 151
+                         M876 115L838 151
+                         M386 115L419 148
+                         M663 115L630 148"/>
+            </g>
+
+            <path d="M70 352H930"
+                stroke="#6E80A8" stroke-width="2"/>
+
+            <g fill="#FFF3C8" opacity=".7">
+                <rect x="216" y="110"
+                    width="50" height="5" rx="2"/>
+
+                <rect x="475" y="110"
+                    width="50" height="5" rx="2"/>
+
+                <rect x="756" y="110"
+                    width="50" height="5" rx="2"/>
+            </g>
+
+            <!-- =================================
+                 TUBULAÇÃO DE ENTRADA
+            ================================== -->
+
+            <path d="M83 176H128V105H253V141"
+                stroke="#354453"
+                stroke-width="20"
+                fill="none"
+                stroke-linejoin="round"/>
+
+            <path d="M83 176H128V105H253V141"
+                stroke="url(#crSteel)"
+                stroke-width="14"
+                fill="none"
+                stroke-linejoin="round"/>
+
+            <path id="crFeed"
+                d="M83 176H128V105H253V157"
+                stroke="#D9AC64"
+                stroke-width="6"
+                stroke-dasharray="8 12"
+                fill="none"
+                opacity="0"/>
+
+            <!-- =================================
+                 CRISTALIZADOR
+            ================================== -->
+
+            <!-- SUPORTES -->
+
+            <g fill="url(#crDark)">
+                <path d="M174 270h16l-7 72h-18Z
+                         M318 270h16l9 72h-18Z"/>
+
+                <rect x="157" y="338"
+                    width="40" height="7" rx="2"/>
+
+                <rect x="318" y="338"
+                    width="40" height="7" rx="2"/>
+            </g>
+
+            <!-- CORPO METÁLICO -->
+
+            <path d="M161 151Q161 126 253 126
+                     T345 151V264
+                     Q345 289 253 289
+                     T161 264Z"
+                fill="url(#crSteel)"
+                stroke="#536676" stroke-width="2"/>
+
+            <ellipse cx="253" cy="151"
+                rx="92" ry="25"
+                fill="url(#crSteel)"
+                stroke="#D9E2E8" stroke-width="1.5"/>
+
+            <!-- MOTOR DO AGITADOR -->
+
+            <rect x="236" y="91"
+                width="34" height="38" rx="4"
+                fill="url(#crDark)"
+                stroke="#B7CAD6"/>
+
+            <path d="M243 96V120
+                     M250 96V120
+                     M257 96V120
+                     M264 96V120"
+                stroke="#A8BAC7" stroke-width="2"/>
+
+            <!-- VISOR -->
+
+            <rect x="187" y="149"
+                width="133" height="120" rx="16"
+                fill="#425668"
+                stroke="#C6D1D8" stroke-width="2"/>
+
+            <rect x="196" y="157"
+                width="115" height="104" rx="12"
+                fill="#203746"/>
+
+            <g clip-path="url(#crTankClip)">
+
+                <rect id="crLiquid"
+                    x="196" y="221"
+                    width="115" height="100"
+                    fill="url(#crAmber)"/>
+
+                <path id="crSurface"
+                    d="M196 221H311"
+                    stroke="#E8BC75"
+                    stroke-width="3"
+                    fill="none"/>
+
+                <!-- EIXO -->
+
+                <path d="M253 150V245"
+                    stroke="#C7D1D3" stroke-width="5"/>
+
+                <!-- AGITADOR -->
+
+                <g id="crMixer"
+                    stroke="#D7DFDF"
+                    stroke-width="5"
+                    stroke-linecap="round">
+
+                    <path d="M220 209H286
+                             M230 239H276
+                             M220 209l12 -10
+                             M286 209l-12 10"/>
+                </g>
+
+                <!-- CRISTAIS -->
+
+                <g id="crCrystalDots"></g>
+
+                <rect x="204" y="162"
+                    width="6" height="93" rx="3"
+                    fill="#FFFFFF" opacity=".13"/>
+            </g>
+
+            <!-- =================================
+                 TRANSFERÊNCIA PARA CENTRÍFUGA
+            ================================== -->
+
+            <path d="M345 244H399V141H538V169"
+                stroke="#354453"
+                stroke-width="23"
+                fill="none"
+                stroke-linejoin="round"/>
+
+            <path d="M345 244H399V141H538V169"
+                stroke="url(#crSteel)"
+                stroke-width="16"
+                fill="none"
+                stroke-linejoin="round"/>
+
+            <path id="crMass"
+                d="M345 244H399V141H538V183"
+                stroke="#DFC28E"
+                stroke-width="7"
+                stroke-dasharray="9 13"
+                fill="none"
+                opacity="0"/>
+
+            <!-- =================================
+                 CENTRÍFUGA
+            ================================== -->
+
+            <!-- SUPORTES -->
+
+            <g fill="url(#crDark)">
+
+                <path d="M455 269h18l-7 78h-17Z
+                         M601 269h18l10 78h-18Z"/>
+
+                <rect x="438" y="342"
+                    width="39" height="6" rx="2"/>
+
+                <rect x="601" y="342"
+                    width="39" height="6" rx="2"/>
+            </g>
+
+            <!-- CORPO -->
+
+            <path d="M442 185V254
+                     Q442 282 538 282
+                     T634 254V185Z"
+                fill="url(#crSteel)"
+                stroke="#526676" stroke-width="2"/>
+
+            <path d="M443 246Q538 275 633 246"
+                stroke="#D1DCE2"
+                stroke-width="3" fill="none"/>
+
+            <ellipse cx="538" cy="185"
+                rx="96" ry="45"
+                fill="url(#crSteel)"
+                stroke="#D6E0E5" stroke-width="2"/>
+
+            <ellipse cx="538" cy="185"
+                rx="81" ry="35"
+                fill="#253A4B"
+                stroke="#708696" stroke-width="3"/>
+
+            <!-- ROTOR -->
+
+            <g transform="translate(538 185) scale(1 .43)">
+
+                <g id="crRotor">
+
+                    <circle r="77"
+                        fill="url(#crDark)"
+                        stroke="#C5D0D8" stroke-width="5"/>
+
+                    <circle r="65"
+                        fill="#546B7D"
+                        stroke="#BAC8D0"
+                        stroke-width="9"
+                        stroke-dasharray="3 5"/>
+
+                    <circle id="crSugarRing" r="54"
+                        fill="none"
+                        stroke="url(#crSugarPattern)"
+                        stroke-width="21"
+                        opacity="0"/>
+
+                    <path d="M-40 0H40
+                             M0 -40V40
+                             M-28 -28L28 28
+                             M28 -28L-28 28"
+                        stroke="#C5D2D9"
+                        stroke-width="6"/>
+
+                    <circle r="17"
+                        fill="url(#crSteel)"
+                        stroke="#405666"
+                        stroke-width="3"/>
+                </g>
+            </g>
+
+            <!-- PAINEL DA CENTRÍFUGA -->
+
+            <rect x="513" y="230"
+                width="50" height="27" rx="5"
+                fill="url(#crDark)"
+                stroke="#B6C7D2"/>
+
+            <circle cx="525" cy="243" r="3"
+                fill="#98DFA2"/>
+
+            <path d="M535 241H553 M535 246H553"
+                stroke="#B3C5D0" stroke-width="2"/>
+
+            <!-- =================================
+                 TUBULAÇÃO DE MEL
+            ================================== -->
+
+            <path d="M634 239H691V177H798V203"
+                stroke="#354453"
+                stroke-width="19"
+                fill="none"
+                stroke-linejoin="round"/>
+
+            <path d="M634 239H691V177H798V203"
+                stroke="url(#crSteel)"
+                stroke-width="13"
+                fill="none"
+                stroke-linejoin="round"/>
+
+            <path id="crMolassesFlow"
+                d="M634 239H691V177H798V215"
+                stroke="#8B502C"
+                stroke-width="6"
+                stroke-dasharray="10 10"
+                fill="none"
+                opacity="0"/>
+
+            <!-- =================================
+                 RESERVATÓRIO DE MEL
+            ================================== -->
+
+            <g fill="url(#crDark)">
+                <path d="M741 288h15l-5 57h-17Z
+                         M841 288h15l8 57h-17Z"/>
+            </g>
+
+            <path d="M737 205
+                     Q737 187 798 187
+                     T859 205V284
+                     Q859 303 798 303
+                     T737 284Z"
+                fill="url(#crSteel)"
+                stroke="#536777" stroke-width="2"/>
+
+            <ellipse cx="798" cy="205"
+                rx="61" ry="18"
+                fill="url(#crSteel)"
+                stroke="#C2CED5"/>
+
+            <rect x="746" y="201"
+                width="105" height="93" rx="11"
+                fill="#46596B"
+                stroke="#B6C8D3"/>
+
+            <rect x="752" y="207"
+                width="93" height="81" rx="8"
+                fill="#263C4E"/>
+
+            <g clip-path="url(#crHoneyClip)">
+
+                <rect id="crHoneyLevel"
+                    x="752" y="284"
+                    width="93" height="100"
+                    fill="url(#crHoney)"/>
+
+                <rect x="757" y="213"
+                    width="5" height="67" rx="2"
+                    fill="#FFFFFF" opacity=".12"/>
+            </g>
+
+            <!-- =================================
+                 SAÍDA DO AÇÚCAR
+            ================================== -->
+
+            <path d="M513 274H565
+                     L586 294L568 304
+                     L548 287H513Z"
+                fill="url(#crSteel)"
+                stroke="#4A6072" stroke-width="2"/>
+
+            <!-- ESTEIRA CURTA -->
+
+            <g fill="url(#crDark)"
+                stroke="#95A6B3">
+
+                <path d="M527 334h10l-9 15h-11Z
+                         M695 334h10l11 15h-12Z"/>
+
+                <rect x="507" y="318"
+                    width="216" height="20" rx="10"/>
+            </g>
+
+            <g clip-path="url(#crBeltClip)">
+                <path id="crBeltLines"
+                    stroke="#A0ACB5"
+                    stroke-width="2"/>
+            </g>
+
+            <circle cx="518" cy="328" r="7"
+                fill="#70869A"
+                stroke="#BAC7D0"/>
+
+            <circle cx="712" cy="328" r="7"
+                fill="#70869A"
+                stroke="#BAC7D0"/>
+
+            <!-- CAMADA DE AÇÚCAR GRANULADO -->
+
+            <path id="crGranularLayer"
+                fill="url(#crSugarPattern)"
+                stroke="#E0E2DA"
+                stroke-width=".6"/>
+
+            <!-- FLUXO DE AÇÚCAR -->
+
+            <path id="crSugarStream"
+                fill="url(#crWhite)"
+                opacity="0"/>
+
+            <g id="crSugarGrains"></g>
+
+            <g id="crSugarEdge"></g>
+        `;
+
+        scene.appendChild(plant);
+
+        // =====================================
+        // FUNÇÕES AUXILIARES
+        // =====================================
+
+        const el = id => plant.querySelector("#" + id);
+
+        const attr = (id, key, value) =>
+            el(id).setAttribute(key, value);
+
+        const clamp = value =>
+            Math.max(0, Math.min(1, value));
+
+        const phase = (t, start, end) =>
+            clamp((t - start) / (end - start));
+
+        function createGrains(
+            groupId,
+            quantity,
+            colors,
+            radius
+        ) {
+            const group = el(groupId);
+
+            return Array.from(
+                { length: quantity },
+                (_, i) => {
+                    const grain = createSVGElement(
+                        "circle",
+                        {
+                            r: radius + i % 4 * .18,
+                            fill: colors[i % colors.length],
+                            opacity: 0
+                        }
+                    );
+
+                    group.appendChild(grain);
+
+                    return grain;
+                }
+            );
+        }
+
+        function positionGrain(grain, x, y, opacity) {
+            grain.setAttribute("cx", x);
+            grain.setAttribute("cy", y);
+
+            grain.setAttribute(
+                "opacity",
+                clamp(opacity)
+            );
+        }
+
+        function animateFlow(
+            id, t, start, fadeIn,
+            fadeOut, end, speed
+        ) {
+            attr(
+                id,
+                "opacity",
+                phase(t, start, fadeIn) *
+                (1 - phase(t, fadeOut, end))
+            );
+
+            attr(
+                id,
+                "stroke-dashoffset",
+                -t * speed
+            );
+        }
+
+        // =====================================
+        // CRIAÇÃO DOS GRÃOS DE AÇÚCAR
+        // =====================================
+
+        const tankGrains = createGrains(
+            "crCrystalDots",
+            68,
+            ["#FFECC0", "#E4C48D", "#FFF5D7"],
+            .8
+        );
+
+        const sugarGrains = createGrains(
+            "crSugarGrains",
+            90,
+            ["#FFFDF5", "#E3E2DA", "#F1EEE4"],
+            .65
+        );
+
+        const edgeGrains = createGrains(
+            "crSugarEdge",
+            33,
+            ["#FFFDF5", "#E3E2DA"],
+            .7
+        );
+
+        // =====================================
+        // ANIMAÇÃO PRINCIPAL
+        // =====================================
+
+        await tween(
+            CRYSTALLIZATION_DURATION,
+            progress => {
+                const t =
+                    progress *
+                    CRYSTALLIZATION_DURATION / 1000;
+
+                // -----------------------------
+                // PREENCHIMENTO DO CRISTALIZADOR
+                // -----------------------------
+
+                const filling =
+                    ease(phase(t, 0, .85));
+
+                const crystal =
+                    ease(phase(t, .55, 1.85));
+
+                const draining =
+                    ease(phase(t, 1.65, 3));
+
+                const level =
+                    221 - filling * 48 + draining * 70;
+
+                attr("crLiquid", "y", level);
+
+                attr(
+                    "crSurface",
+                    "d",
+                    `M196 ${level}
+                     Q225 ${level + Math.sin(t * 9) * 2}
+                     253 ${level}
+                     T311 ${level}`
+                );
+
+                // -----------------------------
+                // AGITADOR INTERNO
+                // -----------------------------
+
+                const mixerWidth =
+                    .25 + .75 *
+                    Math.abs(Math.cos(t * 5));
+
+                attr(
+                    "crMixer",
+                    "transform",
+                    `translate(${253 * (1 - mixerWidth)} 0) ` +
+                    `scale(${mixerWidth} 1)`
+                );
+
+                // -----------------------------
+                // FLUXO NAS TUBULAÇÕES
+                // -----------------------------
+
+                animateFlow(
+                    "crFeed",
+                    t,
+                    0, .2, .7, 1,
+                    95
+                );
+
+                animateFlow(
+                    "crMass",
+                    t,
+                    1.4, 1.75, 2.75, 3.1,
+                    125
+                );
+
+                // -----------------------------
+                // FORMAÇÃO DOS CRISTAIS
+                // -----------------------------
+
+                tankGrains.forEach((grain, i) => {
+                    const x =
+                        201 + i * 47 % 105 +
+                        Math.sin(t * 3 + i) * 3;
+
+                    const y =
+                        level + 5 +
+                        (i * 37 % 100) / 100 *
+                        Math.max(0, 251 - level);
+
+                    const opacity =
+                        clamp(crystal * 1.5 - i / 90) *
+                        (1 - draining);
+
+                    positionGrain(
+                        grain,
+                        x,
+                        y,
+                        opacity
+                    );
+                });
+
+                // -----------------------------
+                // ROTAÇÃO DA CENTRÍFUGA
+                // -----------------------------
+
+                const spinTime =
+                    Math.max(0, t - 2.05);
+
+                const rotation =
+                    spinTime < .65
+
+                        ? 350 * spinTime * spinTime
+
+                        : 350 * .65 * .65 +
+                          (spinTime - .65) * 600;
+
+                attr(
+                    "crRotor",
+                    "transform",
+                    `rotate(${rotation})`
+                );
+
+                // -----------------------------
+                // SEPARAÇÃO DO AÇÚCAR
+                // -----------------------------
+
+                attr(
+                    "crSugarRing",
+                    "opacity",
+                    ease(phase(t, 2.5, 3.4)) *
+                    (1 - phase(t, 3.8, 5))
+                );
+
+                // -----------------------------
+                // TRANSFERÊNCIA DO MEL
+                // -----------------------------
+
+                animateFlow(
+                    "crMolassesFlow",
+                    t,
+                    2.75, 3.05, 4.15, 4.65,
+                    100
+                );
+
+                const honeyLevel =
+                    284 - 59 *
+                    ease(phase(t, 2.9, 4.6));
+
+                attr(
+                    "crHoneyLevel",
+                    "y",
+                    honeyLevel
+                );
+
+                // -----------------------------
+                // MOVIMENTO DA ESTEIRA
+                // -----------------------------
+
+                let beltLines = "";
+
+                for (let x = 488; x < 741; x += 14) {
+                    beltLines += `M${x} 319v17`;
+                }
+
+                attr(
+                    "crBeltLines",
+                    "d",
+                    beltLines
+                );
+
+                const beltOffset =
+                    Math.max(0, t - 3.4) *
+                    105 % 14;
+
+                attr(
+                    "crBeltLines",
+                    "transform",
+                    `translate(${beltOffset} 0)`
+                );
+
+                // -----------------------------
+                // DESCARGA DE AÇÚCAR GRANULADO
+                // -----------------------------
+
+                const discharge =
+                    phase(t, 3.35, 3.65) *
+                    (1 - phase(t, 4.65, 4.95));
+
+                const front = Math.min(
+                    718,
+                    575 + Math.max(0, t - 3.45) * 155
+                );
+
+                const tail = Math.min(
+                    718,
+                    575 + Math.max(0, t - 4.7) * 155
+                );
+
+                let layer = "";
+
+                if (front > tail + 1) {
+                    layer =
+                        `M${tail} 318 ` +
+                        `Q${tail + 8} 308 ` +
+                        `${Math.min(front, tail + 17)} 309`;
+
+                    for (
+                        let x = tail + 17;
+                        x < front;
+                        x += 7
+                    ) {
+                        const y =
+                            309 +
+                            Math.sin(x * .24 + t * 18) * 1.1 +
+                            Math.sin(x * .12) * .7;
+
+                        layer += ` L${x} ${y}`;
+                    }
+
+                    layer += ` L${front} 318Z`;
+                }
+
+                attr(
+                    "crGranularLayer",
+                    "d",
+                    layer
+                );
+
+                // -----------------------------
+                // FLUXO CONTÍNUO DE AÇÚCAR
+                // -----------------------------
+
+                attr(
+                    "crSugarStream",
+                    "d",
+                    `M561 296
+                     Q567 301 568 318
+                     H${568 + 9 * discharge}
+                     Q578 306 572 296Z`
+                );
+
+                attr(
+                    "crSugarStream",
+                    "opacity",
+                    discharge * .7
+                );
+
+                // -----------------------------
+                // GRÃOS CAINDO SOBRE A ESTEIRA
+                // -----------------------------
+
+                sugarGrains.forEach((grain, i) => {
+                    const p =
+                        (t * 4 + i / 90) % 1;
+
+                    const x =
+                        564 + p * 10 +
+                        Math.sin(i * 21 + t * 8) * 3;
+
+                    const y =
+                        296 + p * 21;
+
+                    positionGrain(
+                        grain,
+                        x,
+                        y,
+                        discharge
+                    );
+                });
+
+                // -----------------------------
+                // AÇÚCAR SAINDO DA ESTEIRA
+                // -----------------------------
+
+                edgeGrains.forEach((grain, i) => {
+                    const p =
+                        (t * 3 + i / 33) % 1;
+
+                    const x =
+                        715 + p * 8 +
+                        Math.sin(i * 7) * 2;
+
+                    const y =
+                        319 + p * 17;
+
+                    const opacity =
+                        front >= 717
+
+                            ? (1 - p) * .85
+
+                            : 0;
+
+                    positionGrain(
+                        grain,
+                        x,
+                        y,
+                        opacity
+                    );
+                });
+
+                // -----------------------------
+                // DESAPARECIMENTO SUAVE
+                // -----------------------------
+
+                plant.setAttribute(
+                    "opacity",
+                    1 - ease(phase(t, 5, 5.3))
+                );
+            }
+        );
+
+    } finally {
+        plant.remove();
+
+        hideVehicles();
+
+        stage.classList.remove("working");
+    }
+}
 
 
 // =========================================
@@ -4226,7 +6398,7 @@ function celebrate() {
 // =========================================
 
 function getCurrentAnimation() {
-    return state.winners.length % 6;
+    return state.winners.length % 8;
 }
 
 
@@ -4302,6 +6474,26 @@ async function runTogether(
 // REALIZAR SORTEIO
 // =========================================
 
+// =========================================
+// RESTAURAR TELA INICIAL
+// =========================================
+
+function idle() {
+    resetScene();
+
+    $("status").textContent =
+        "SORTEIO OFICIAL";
+
+    $("ticket").textContent =
+        "USINA ESTER";
+
+    $("winner").textContent =
+        "Quem será o próximo?";
+
+    $("hint").textContent =
+        "Tudo pronto. Boa sorte a todos!";
+    $("announcement").textContent = "";
+}
 
 
 async function draw() {
@@ -4325,29 +6517,23 @@ async function draw() {
         alert("Não foi possível iniciar o sorteio.");
 
         return;
-
     }
-
 
     const animation = getCurrentAnimation();
 
     const stage = $("stage");
 
-
     busy = true;
 
     render();
 
-
     stage.classList.remove("celebrating");
     stage.classList.add("drawing");
-
 
     $("status").textContent = "SORTEANDO...";
 
     $("hint").textContent =
         "A próxima conquista pode ser sua.";
-
 
     try {
 
@@ -4370,7 +6556,6 @@ async function draw() {
 
             await growCane();
 
-
         // =================================
         // 2ª ANIMAÇÃO: COLHEITA
         // =================================
@@ -4384,7 +6569,6 @@ async function draw() {
             );
 
             finishDraw(chosen);
-
 
         // =================================
         // 3ª ANIMAÇÃO: CARREGAMENTO
@@ -4409,7 +6593,6 @@ async function draw() {
 
             finishDraw(chosen);
 
-
         // =================================
         // 4ª ANIMAÇÃO: BALANÇA E AMOSTRAGEM
         // =================================
@@ -4431,9 +6614,8 @@ async function draw() {
 
             finishDraw(chosen);
 
-
         // =================================
-        // 5ª ANIMAÇÃO: DESCARGA DA CANA
+        // 5ª ANIMAÇÃO: DESCARGA LATERAL - HILO
         // =================================
 
         } else if (animation === 4) {
@@ -4445,7 +6627,6 @@ async function draw() {
             );
 
             finishDraw(chosen);
-
 
         // =================================
         // 6ª ANIMAÇÃO: EXTRAÇÃO DO CALDO
@@ -4461,6 +6642,33 @@ async function draw() {
 
             finishDraw(chosen);
 
+        // =================================
+        // 7ª ANIMAÇÃO: EVAPORAÇÃO E CONCENTRAÇÃO
+        // =================================
+
+        } else if (animation === 6) {
+
+            await runTogether(
+                evaporateAndConcentrate,
+                people,
+                EVAPORATION_DURATION
+            );
+
+            finishDraw(chosen);
+
+        // =================================
+        // 8ª ANIMAÇÃO: CRISTALIZAÇÃO E CENTRIFUGAÇÃO
+        // =================================
+
+        } else if (animation === 7) {
+
+            await runTogether(
+                crystallizeAndCentrifuge,
+                people,
+                CRYSTALLIZATION_DURATION
+            );
+
+            finishDraw(chosen);
         }
 
     } catch (error) {
@@ -4487,32 +6695,7 @@ async function draw() {
         );
 
         render();
-
     }
-
-}
-
-
-
-// =========================================
-// RESTAURAR TELA INICIAL
-// =========================================
-
-function idle() {
-    resetScene();
-
-    $("status").textContent =
-        "SORTEIO OFICIAL";
-
-    $("ticket").textContent =
-        "USINA ESTER";
-
-    $("winner").textContent =
-        "Quem será o próximo?";
-
-    $("hint").textContent =
-        "Tudo pronto. Boa sorte a todos!";
-    $("announcement").textContent = "";
 }
 
 
@@ -4545,7 +6728,7 @@ function restoreScene() {
 
 
     const last =
-        (state.winners.length - 1) % 6;
+        (state.winners.length - 1) % 8;
 
 
     setField(

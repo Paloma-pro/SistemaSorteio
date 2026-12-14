@@ -375,24 +375,17 @@ main {
 }
 
 .hint {
-    font-size: 15px;
-
-    color: #DCE2FF;
-
-    margin: 20px 0 30px;
+    display: none !important;
 }
 
 .draw {
     background: white;
     color: var(--brand);
-
     padding: 17px 38px;
-
     font-size: 19px;
-
     border-radius: 10px;
-
     box-shadow: 0 6px 25px #00000025;
+    margin-top: 30px;
 }
 
 .draw:hover:not(:disabled) {
