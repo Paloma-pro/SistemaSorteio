@@ -23,6 +23,9 @@ const TRUCK_EXIT_DURATION = 1000;
 const EXTRACTION_DURATION = 5300;
 const EVAPORATION_DURATION = 5300;
 const CRYSTALLIZATION_DURATION = 5300;
+const DRYING_DURATION = 5300;
+const ETHANOL_DURATION = 5300;
+const COGENERATION_DURATION = 5300;
 
 
 // PESAGEM E COLETA DE AMOSTRA
@@ -6324,6 +6327,4870 @@ async function crystallizeAndCentrifuge() {
 
 
 // =========================================
+// NONA ETAPA: SECAGEM E ENSACAMENTO
+// =========================================
+
+async function dryAndBagSugar() {
+
+    const stage = $("stage");
+    const scene = $("agricultureScene");
+
+    hideVehicles();
+    setField("empty", true);
+
+    stage.classList.add("working");
+
+    $("status").textContent = "SORTEANDO...";
+
+    const plant = createSVGElement("g", {
+        id: "dryingScene",
+        transform: "translate(80 64) scale(0.84)"
+    });
+
+    try {
+
+        // =====================================
+        // CONSTRUIR CENÁRIO INDUSTRIAL
+        // =====================================
+
+        plant.innerHTML = `
+
+            <defs>
+
+                <!-- METAL DOS EQUIPAMENTOS -->
+
+                <linearGradient id="drySteel"
+                    x1="0" y1="0" x2="0" y2="1">
+
+                    <stop stop-color="#DCE5E9"/>
+                    <stop offset=".2" stop-color="#A4B4C1"/>
+                    <stop offset=".49" stop-color="#788B9A"/>
+                    <stop offset=".78" stop-color="#AEBDC7"/>
+                    <stop offset="1" stop-color="#465968"/>
+                </linearGradient>
+
+                <linearGradient id="dryDark"
+                    x1="0" y1="0" x2="0" y2="1">
+
+                    <stop stop-color="#8295A5"/>
+                    <stop offset="1" stop-color="#344653"/>
+                </linearGradient>
+
+                <!-- VISOR DO SECADOR -->
+
+                <linearGradient id="dryGlass"
+                    x1="0" y1="0" x2="0" y2="1">
+
+                    <stop stop-color="#152936"/>
+                    <stop offset=".55" stop-color="#425463"/>
+                    <stop offset="1" stop-color="#6E6358"/>
+                </linearGradient>
+
+                <!-- AR QUENTE -->
+
+                <linearGradient id="dryHeat">
+
+                    <stop stop-color="#E9B469"
+                        stop-opacity=".38"/>
+
+                    <stop offset="1"
+                        stop-color="#D9BD8F"
+                        stop-opacity="0"/>
+                </linearGradient>
+
+                <!-- EMBALAGENS -->
+
+                <linearGradient id="dryBag">
+
+                    <stop stop-color="#C9C9BC"/>
+                    <stop offset=".3" stop-color="#FFFDF2"/>
+                    <stop offset=".75" stop-color="#E9E7DA"/>
+                    <stop offset="1" stop-color="#B5B9B3"/>
+                </linearGradient>
+
+                <!-- TEXTURA DO AÇÚCAR GRANULADO -->
+
+                <pattern id="drySugar"
+                    width="9" height="7"
+                    patternUnits="userSpaceOnUse">
+
+                    <rect width="9" height="7"
+                        fill="#EAE7DA"/>
+
+                    <circle cx="2" cy="2" r="1.1"
+                        fill="#FFFDF5"/>
+
+                    <circle cx="6" cy="5" r=".9"
+                        fill="#FFFFFF"/>
+
+                    <circle cx="8" cy="1" r=".6"
+                        fill="#C3C6BC"/>
+
+                    <circle cx="3" cy="6" r=".7"
+                        fill="#CBD0C8"/>
+                </pattern>
+
+                <!-- ÁREAS DE RECORTE -->
+
+                <clipPath id="dryDrumClip">
+                    <rect x="21" y="-44"
+                        width="265" height="88" rx="32"/>
+                </clipPath>
+
+                <clipPath id="dryHopperClip">
+                    <path d="M692 226H766L746 262H712Z"/>
+                </clipPath>
+
+                <clipPath id="dryOutputClip">
+                    <rect x="636" y="339"
+                        width="301" height="18" rx="8"/>
+                </clipPath>
+
+                <clipPath id="dryFeedClip">
+                    <rect x="0" y="0"
+                        width="194" height="18" rx="8"/>
+                </clipPath>
+
+                <!-- MODELO DO SACO FINALIZADO -->
+
+                <g id="dryFilledBag">
+
+                    <path d="M-19 -53H19
+                             L18 -44
+                             Q28 -27 27 -8
+                             Q25 0 16 0
+                             H-16
+                             Q-27 0 -27 -8
+                             Q-28 -27 -18 -44Z"
+                        fill="url(#dryBag)"
+                        stroke="#B7BCB9"
+                        stroke-width="1.3"/>
+
+                    <path d="M-19 -50H19
+                             M-19 -46H19"
+                        stroke="#A5ADAE"
+                        stroke-width="2"/>
+
+                    <path d="M-20 -39Q-25 -20 -21 -7
+                             M20 -39Q25 -20 21 -7"
+                        stroke="#C3C7C2"
+                        stroke-width="1.2"
+                        fill="none"/>
+
+                    <path d="M-22 -34H22L24 -22H-24Z"
+                        fill="#43549B"/>
+
+                    <path d="M-9 -34L-7 -22
+                             M9 -34L7 -22"
+                        stroke="#6174B6"
+                        opacity=".7"/>
+                </g>
+
+            </defs>
+
+
+            <!-- =================================
+                 GALPÃO INDUSTRIAL
+            ================================== -->
+
+            <g fill="none"
+                stroke="#A5B6CE"
+                stroke-width="5"
+                opacity=".27">
+
+                <path d="M60 373V111L500 35
+                         940 111V373
+                         M60 111H940
+                         M116 111V373
+                         M884 111V373
+                         M390 111V373
+                         M650 111V373"/>
+
+                <path d="M60 111L220 83
+                         390 111L500 35
+                         650 111L780 83
+                         940 111
+                         M116 112L153 149
+                         M884 112L847 149"/>
+            </g>
+
+            <!-- ILUMINAÇÃO -->
+
+            <g fill="#FFF1BD" opacity=".7">
+
+                <rect x="189" y="108"
+                    width="50" height="5" rx="2"/>
+
+                <rect x="475" y="108"
+                    width="50" height="5" rx="2"/>
+
+                <rect x="760" y="108"
+                    width="50" height="5" rx="2"/>
+            </g>
+
+            <ellipse cx="500" cy="375"
+                rx="445" ry="12"
+                fill="#111A39"
+                opacity=".45"/>
+
+            <path d="M56 370H949"
+                stroke="#8292B1"
+                stroke-width="2"/>
+
+
+            <!-- =================================
+                 ESTEIRA DE ALIMENTAÇÃO
+            ================================== -->
+
+            <!-- SUPORTES -->
+
+            <g fill="url(#dryDark)"
+                stroke="#536676"
+                stroke-width="2">
+
+                <path d="M99 244H111L103 365H91Z"/>
+
+                <path d="M197 201H209L220 365H207Z"/>
+
+                <rect x="81" y="361"
+                    width="38" height="7" rx="2"/>
+
+                <rect x="198" y="361"
+                    width="35" height="7" rx="2"/>
+            </g>
+
+            <!-- ESTEIRA INCLINADA -->
+
+            <g transform="translate(67 243) rotate(-25)">
+
+                <rect width="194" height="18" rx="9"
+                    fill="url(#dryDark)"
+                    stroke="#A0B0BF"
+                    stroke-width="2"/>
+
+                <g clip-path="url(#dryFeedClip)">
+
+                    <path id="dryFeedLines"
+                        fill="none"
+                        stroke="#ADBAC4"
+                        stroke-width="2"/>
+                </g>
+
+                <circle cx="9" cy="9" r="6"
+                    fill="#95A5B0"
+                    stroke="#435866"/>
+
+                <circle cx="185" cy="9" r="6"
+                    fill="#95A5B0"
+                    stroke="#435866"/>
+
+                <!-- CAMADA DE AÇÚCAR -->
+
+                <path id="dryFeedSugar"
+                    fill="url(#drySugar)"
+                    stroke="#EDECE2"
+                    stroke-width=".5"/>
+
+                <g id="dryFeedGrains"></g>
+            </g>
+
+
+            <!-- =================================
+                 SUPORTES DO SECADOR
+            ================================== -->
+
+            <g fill="url(#dryDark)"
+                stroke="#425563"
+                stroke-width="2">
+
+                <path d="M287 232H307L296 365H274Z"/>
+
+                <path d="M488 245H508L521 365H499Z"/>
+
+                <path d="M290 284L507 345
+                         V355L290 297Z"/>
+
+                <path d="M290 345L505 284
+                         V297L290 356Z"/>
+
+                <rect x="262" y="360"
+                    width="47" height="9" rx="2"/>
+
+                <rect x="489" y="360"
+                    width="44" height="9" rx="2"/>
+            </g>
+
+
+            <!-- =================================
+                 MOTOR DE ROTAÇÃO
+            ================================== -->
+
+            <rect x="341" y="291"
+                width="92" height="17" rx="3"
+                fill="#435865"
+                stroke="#9EB0BA"/>
+
+            <rect x="351" y="253"
+                width="58" height="40" rx="6"
+                fill="#5369A1"
+                stroke="#273A6B"
+                stroke-width="2"/>
+
+            <path d="M360 259V286
+                     M368 259V286
+                     M376 259V286
+                     M384 259V286
+                     M392 259V286"
+                stroke="#879AC5"
+                stroke-width="3"/>
+
+            <circle cx="409" cy="273" r="17"
+                fill="url(#drySteel)"
+                stroke="#425866"
+                stroke-width="2"/>
+
+            <g id="dryMotor">
+
+                <path d="M399 273H419
+                         M409 263V283"
+                    stroke="#415460"
+                    stroke-width="3"/>
+
+                <circle cx="409" cy="273" r="4"
+                    fill="#CED7DA"/>
+            </g>
+
+            <path d="M408 261L442 224"
+                stroke="#3B4853"
+                stroke-width="8"/>
+
+
+            <!-- =================================
+                 SECADOR ROTATIVO
+            ================================== -->
+
+            <g transform="translate(239 182) rotate(5)">
+
+                <!-- CORPO METÁLICO -->
+
+                <rect x="0" y="-60"
+                    width="310" height="120" rx="48"
+                    fill="url(#drySteel)"
+                    stroke="#B7C8D3"
+                    stroke-width="2.5"/>
+
+                <ellipse cx="303" cy="0"
+                    rx="22" ry="57"
+                    fill="url(#dryDark)"
+                    stroke="#B7C7D1"
+                    stroke-width="2"/>
+
+                <ellipse cx="5" cy="0"
+                    rx="21" ry="55"
+                    fill="url(#drySteel)"
+                    stroke="#6D8290"
+                    stroke-width="2"/>
+
+                <!-- VISOR INTERNO -->
+
+                <rect x="14" y="-48"
+                    width="279" height="96" rx="36"
+                    fill="#4B5C68"
+                    stroke="#BAC7CF"
+                    stroke-width="2"/>
+
+                <rect x="21" y="-44"
+                    width="265" height="88" rx="32"
+                    fill="url(#dryGlass)"/>
+
+                <g clip-path="url(#dryDrumClip)">
+
+                    <!-- CALOR INTERNO -->
+
+                    <rect id="dryHeatGlow"
+                        x="18" y="-45"
+                        width="271" height="90"
+                        fill="url(#dryHeat)"
+                        opacity="0"/>
+
+                    <!-- AÇÚCAR DENTRO DO SECADOR -->
+
+                    <path id="dryInternalSugar"
+                        fill="url(#drySugar)"/>
+
+                    <g id="dryInternalGrains"></g>
+
+                    <!-- CIRCULAÇÃO DE AR QUENTE -->
+
+                    <path id="dryHotAir"
+                        d="M28 -21Q60 -30 92 -21
+                           T156 -21T220 -21T284 -21
+                           M30 0Q60 -9 92 0
+                           T156 0T220 0T284 0"
+                        stroke="#F2BB78"
+                        stroke-width="2.7"
+                        stroke-dasharray="14 16"
+                        fill="none"
+                        opacity="0"/>
+
+                    <path d="M43 -41V42
+                             M100 -43V43
+                             M157 -43V43
+                             M214 -43V43
+                             M270 -42V42"
+                        stroke="#BECDD5"
+                        stroke-width="2"
+                        opacity=".15"/>
+
+                    <path d="M35 -34H267"
+                        stroke="#DBE6E9"
+                        stroke-width="4"
+                        stroke-linecap="round"
+                        opacity=".13"/>
+                </g>
+
+                <!-- ANÉIS DO TAMBOR -->
+
+                <g fill="none"
+                    stroke-width="10"
+                    stroke="#536775">
+
+                    <path d="M70 -56V56M242 -56V56"/>
+                </g>
+
+                <g stroke="#C3D0D8" stroke-width="5">
+
+                    <path d="M68 -56V56M240 -56V56"/>
+                </g>
+
+                <g id="dryRotationMarks"
+                    stroke="#E4EBED"
+                    stroke-width="4"
+                    stroke-dasharray="7 15">
+
+                    <path d="M70 -53V53M242 -53V53"/>
+                </g>
+
+                <!-- ENTRADA E SAÍDA -->
+
+                <rect x="-12" y="-18"
+                    width="29" height="36" rx="5"
+                    fill="url(#dryDark)"
+                    stroke="#C2CDD3"
+                    stroke-width="2"/>
+
+                <rect x="303" y="-16"
+                    width="29" height="33" rx="5"
+                    fill="url(#drySteel)"
+                    stroke="#536775"
+                    stroke-width="2"/>
+            </g>
+
+
+            <!-- =================================
+                 VENTILAÇÃO DE AR QUENTE
+            ================================== -->
+
+            <rect x="205" y="267"
+                width="54" height="49" rx="8"
+                fill="url(#dryDark)"
+                stroke="#A6B6C1"
+                stroke-width="2"/>
+
+            <circle cx="231" cy="291" r="19"
+                fill="#263D4C"
+                stroke="#B4C4CE"
+                stroke-width="2"/>
+
+            <g id="dryFan">
+
+                <path d="M231 291
+                         Q212 291 219 276
+                         Q232 275 231 291
+                         Q244 278 248 292
+                         Q242 304 231 291
+                         Q235 310 220 305
+                         Q212 295 231 291Z"
+                    fill="#B7C8D4"/>
+
+                <circle cx="231" cy="291" r="5"
+                    fill="#627D8E"/>
+            </g>
+
+            <!-- TUBULAÇÃO DE AR -->
+
+            <path d="M257 280H270V246L295 226"
+                stroke="#3C4D5B"
+                stroke-width="16"
+                stroke-linejoin="round"
+                fill="none"/>
+
+            <path d="M257 280H270V246L295 226"
+                stroke="url(#drySteel)"
+                stroke-width="11"
+                stroke-linejoin="round"
+                fill="none"/>
+
+            <path id="dryAirPipe"
+                d="M257 280H270V246L295 226"
+                stroke="#E6AD68"
+                stroke-width="4"
+                stroke-dasharray="6 9"
+                fill="none"
+                opacity="0"/>
+
+
+            <!-- =================================
+                 SISTEMA DE EXAUSTÃO
+            ================================== -->
+
+            <path d="M499 143V82H567V61"
+                stroke="#344854"
+                stroke-width="22"
+                stroke-linejoin="round"
+                fill="none"/>
+
+            <path d="M499 143V82H567V61"
+                stroke="url(#drySteel)"
+                stroke-width="16"
+                stroke-linejoin="round"
+                fill="none"/>
+
+            <rect x="553" y="55"
+                width="28" height="7" rx="2"
+                fill="#B7C6D0"
+                stroke="#566A79"/>
+
+            <g id="dryVapor"></g>
+
+
+            <!-- =================================
+                 TRANSFERÊNCIA DO AÇÚCAR
+            ================================== -->
+
+            <path d="M557 208L700 229"
+                stroke="#3A4B58"
+                stroke-width="25"
+                stroke-linecap="round"
+                fill="none"/>
+
+            <path d="M557 208L700 229"
+                stroke="url(#drySteel)"
+                stroke-width="20"
+                stroke-linecap="round"
+                fill="none"/>
+
+            <path id="dryTransfer"
+                d="M557 208L700 229"
+                stroke="#F6F4E9"
+                stroke-width="6"
+                stroke-dasharray="8 10"
+                opacity="0"
+                fill="none"/>
+
+
+            <!-- =================================
+                 ESTRUTURA DE ENSACAMENTO
+            ================================== -->
+
+            <g fill="url(#dryDark)"
+                stroke="#627788"
+                stroke-width="2">
+
+                <rect x="659" y="187"
+                    width="13" height="179" rx="2"/>
+
+                <rect x="787" y="187"
+                    width="13" height="179" rx="2"/>
+
+                <rect x="652" y="182"
+                    width="155" height="11" rx="2"/>
+
+                <path d="M666 202L689 182
+                         H701L666 214Z
+                         M793 202L770 182
+                         H758L793 214Z"/>
+
+                <rect x="650" y="363"
+                    width="31" height="7" rx="2"/>
+
+                <rect x="780" y="363"
+                    width="29" height="7" rx="2"/>
+            </g>
+
+
+            <!-- =================================
+                 MOEGA DE AÇÚCAR SECO
+            ================================== -->
+
+            <path d="M684 196H774V224
+                     L751 267H707
+                     L684 224Z"
+                fill="url(#drySteel)"
+                stroke="#C3D0D9"
+                stroke-width="2"/>
+
+            <rect x="680" y="192"
+                width="98" height="9" rx="3"
+                fill="#A6B6C0"
+                stroke="#657B89"/>
+
+            <!-- VISOR DA MOEGA -->
+
+            <path d="M692 226H766L746 262H712Z"
+                fill="#304653"
+                stroke="#C3D1D9"
+                stroke-width="1.5"/>
+
+            <g clip-path="url(#dryHopperClip)">
+
+                <rect id="dryHopperSugar"
+                    x="690" y="265"
+                    width="79" height="42"
+                    fill="url(#drySugar)"/>
+            </g>
+
+            <!-- DOSADOR -->
+
+            <rect x="706" y="264"
+                width="46" height="14" rx="3"
+                fill="url(#dryDark)"
+                stroke="#A6BAC8"
+                stroke-width="1.5"/>
+
+            <rect x="718" y="277"
+                width="22" height="17" rx="2"
+                fill="url(#drySteel)"
+                stroke="#576A78"/>
+
+            <g fill="#C0CDD6" stroke="#5D7281">
+
+                <rect x="706" y="287"
+                    width="9" height="9" rx="2"/>
+
+                <rect x="743" y="287"
+                    width="9" height="9" rx="2"/>
+            </g>
+
+
+            <!-- =================================
+                 PAINEL DE CONTROLE
+            ================================== -->
+
+            <rect x="797" y="225"
+                width="37" height="52" rx="4"
+                fill="#465A72"
+                stroke="#AEBDCD"
+                stroke-width="1.5"/>
+
+            <rect x="804" y="232"
+                width="23" height="12" rx="2"
+                fill="#253742"/>
+
+            <path d="M807 238H824"
+                stroke="#90DDAD"
+                stroke-width="2"/>
+
+            <circle id="dryLamp"
+                cx="809" cy="255" r="4"
+                fill="#84938D"/>
+
+            <circle cx="822" cy="255" r="4"
+                fill="#D1B971"/>
+
+            <path d="M805 267H826"
+                stroke="#A1B2C1"
+                stroke-width="2"/>
+
+
+            <!-- =================================
+                 ESTEIRA DE SACOS PRONTOS
+            ================================== -->
+
+            <g fill="url(#dryDark)"
+                stroke="#8B9FAC"
+                stroke-width="1.5">
+
+                <rect x="633" y="337"
+                    width="306" height="22" rx="11"/>
+
+                <path d="M654 358H665
+                         L660 368H649Z
+                         M909 358H920
+                         L926 368H914Z"/>
+            </g>
+
+            <g clip-path="url(#dryOutputClip)">
+
+                <path id="dryOutputLines"
+                    fill="none"
+                    stroke="#A8B6C1"
+                    stroke-width="2"/>
+            </g>
+
+            <circle cx="644" cy="348" r="8"
+                fill="#748C9C"
+                stroke="#B4C5CE"/>
+
+            <circle cx="928" cy="348" r="8"
+                fill="#748C9C"
+                stroke="#B4C5CE"/>
+
+
+            <!-- =================================
+                 SACOS FINALIZADOS
+            ================================== -->
+
+            <g id="dryBagOne" opacity="0">
+
+                <use href="#dryFilledBag"/>
+            </g>
+
+            <g id="dryBagTwo" opacity="0">
+
+                <use href="#dryFilledBag"/>
+            </g>
+
+
+            <!-- =================================
+                 SACO EM ENCHIMENTO
+            ================================== -->
+
+            <g id="dryActiveBag"
+                transform="translate(729 337)"
+                opacity="0">
+
+                <path id="dryBagBody"
+                    fill="url(#dryBag)"
+                    stroke="#B7BCB9"
+                    stroke-width="1.3"/>
+
+                <path id="dryBagStripe"
+                    fill="#43549B"/>
+
+                <path d="M-13 -47H13"
+                    stroke="#AEB9BE"
+                    stroke-width="2"/>
+            </g>
+
+            <!-- AÇÚCAR CAINDO -->
+
+            <g id="dryFallingSugar"></g>
+
+            <!-- FECHAMENTO DO SACO -->
+
+            <g id="drySeal" opacity="0">
+
+                <path d="M710 290H748"
+                    stroke="#E4C279"
+                    stroke-width="2.5"
+                    stroke-linecap="round"/>
+            </g>
+
+        `;
+
+        scene.appendChild(plant);
+
+
+        // =====================================
+        // FUNÇÕES AUXILIARES
+        // =====================================
+
+        const el = id =>
+            plant.querySelector("#" + id);
+
+        const attr = (id, key, value) =>
+            el(id).setAttribute(key, value);
+
+        const clamp = value =>
+            Math.max(0, Math.min(1, value));
+
+        const phase = (t, start, end) =>
+            clamp((t - start) / (end - start));
+
+        const colors = [
+            "#FFFDF4",
+            "#E7E5DA",
+            "#F5F3EC",
+            "#CBD1CE"
+        ];
+
+
+        // =====================================
+        // CRIAR PARTÍCULAS
+        // =====================================
+
+        function createParticles(
+            groupId,
+            quantity,
+            radius,
+            tag = "circle"
+        ) {
+
+            const group = el(groupId);
+
+            return Array.from(
+                { length: quantity },
+                (_, i) => {
+
+                    const particle = createSVGElement(
+                        tag,
+                        {
+                            fill: colors[i % colors.length],
+                            opacity: 0
+                        }
+                    );
+
+                    if (tag === "circle") {
+
+                        particle.setAttribute(
+                            "r",
+                            radius + i % 3 * .2
+                        );
+                    }
+
+                    group.appendChild(particle);
+
+                    return particle;
+                }
+            );
+        }
+
+
+        function positionParticle(
+            particle,
+            x,
+            y,
+            opacity
+        ) {
+
+            particle.setAttribute("cx", x);
+
+            particle.setAttribute("cy", y);
+
+            particle.setAttribute(
+                "opacity",
+                clamp(opacity)
+            );
+        }
+
+
+        // =====================================
+        // GERAR LINHAS DAS ESTEIRAS
+        // =====================================
+
+        function beltLines(
+            start,
+            end,
+            step,
+            y,
+            height,
+            offset
+        ) {
+
+            let path = "";
+
+            for (
+                let x = start + offset;
+                x < end;
+                x += step
+            ) {
+
+                path += `M${x} ${y}v${height}`;
+            }
+
+            return path;
+        }
+
+
+        // =====================================
+        // CONTROLAR VOLUME DO SACO
+        // =====================================
+
+        function fillBag(progress) {
+
+            const width =
+                13 + 14 * progress;
+
+            attr(
+                "dryBagBody",
+                "d",
+
+                `M-13 -47H13
+                 L13 -40
+                 Q${width} -30 ${width} -10
+                 Q${width} 0 ${width - 9} 0
+                 H${9 - width}
+                 Q${-width} 0 ${-width} -10
+                 Q${-width} -30 -13 -40Z`
+            );
+
+            attr(
+                "dryBagStripe",
+                "d",
+
+                `M${-width + 2} -33
+                 H${width - 2}
+                 L${width - 1} -23
+                 H${1 - width}Z`
+            );
+        }
+
+
+        // =====================================
+        // PARTÍCULAS DO PROCESSO
+        // =====================================
+
+        const feedGrains = createParticles(
+            "dryFeedGrains",
+            55,
+            .65
+        );
+
+        const internalGrains = createParticles(
+            "dryInternalGrains",
+            132,
+            .7
+        );
+
+        const fallingSugar = createParticles(
+            "dryFallingSugar",
+            38,
+            .7
+        );
+
+        const vapor = createParticles(
+            "dryVapor",
+            10,
+            0,
+            "ellipse"
+        );
+
+
+        // =====================================
+        // ANIMAÇÃO PRINCIPAL
+        // =====================================
+
+        await tween(
+            DRYING_DURATION,
+            progress => {
+
+                const t =
+                    progress * DRYING_DURATION / 1000;
+
+
+                // =============================
+                // 1. ENTRADA DO AÇÚCAR
+                // =============================
+
+                const front = Math.min(
+                    194,
+                    Math.max(0, t * 170)
+                );
+
+                const tail = Math.min(
+                    194,
+                    Math.max(0, (t - 1.05) * 170)
+                );
+
+                attr(
+                    "dryFeedLines",
+                    "d",
+                    beltLines(
+                        -15, 210, 13,
+                        1, 16,
+                        t * 100 % 13
+                    )
+                );
+
+                let sugarPath = "";
+
+                if (front > tail) {
+
+                    sugarPath = `M${tail} 0`;
+
+                    for (
+                        let x = tail;
+                        x < front;
+                        x += 6
+                    ) {
+
+                        const y =
+                            -7 -
+                            Math.sin(x * .7 + t * 8) * 1.6;
+
+                        sugarPath += `L${x} ${y}`;
+                    }
+
+                    sugarPath += `L${front} 0Z`;
+                }
+
+                attr(
+                    "dryFeedSugar",
+                    "d",
+                    sugarPath
+                );
+
+                feedGrains.forEach((grain, i) => {
+
+                    const x =
+                        (i * 17 + t * 130) % 191;
+
+                    const y =
+                        -2 - i % 6;
+
+                    const opacity =
+                        front > tail &&
+                        x >= tail &&
+                        x <= front
+                            ? 1
+                            : 0;
+
+                    positionParticle(
+                        grain,
+                        x,
+                        y,
+                        opacity
+                    );
+                });
+
+
+                // =============================
+                // 2. SECAGEM E AR QUENTE
+                // =============================
+
+                const drying =
+                    phase(t, .5, 1.15) *
+                    (1 - phase(t, 2.55, 3.1));
+
+                const load =
+                    ease(phase(t, .55, 1.45)) *
+                    (1 - ease(phase(t, 2.1, 3.25)));
+
+                attr(
+                    "dryHeatGlow",
+                    "opacity",
+                    drying
+                );
+
+                attr(
+                    "dryHotAir",
+                    "opacity",
+                    drying * .85
+                );
+
+                attr(
+                    "dryHotAir",
+                    "stroke-dashoffset",
+                    -t * 110
+                );
+
+                attr(
+                    "dryAirPipe",
+                    "opacity",
+                    drying
+                );
+
+                attr(
+                    "dryAirPipe",
+                    "stroke-dashoffset",
+                    -t * 90
+                );
+
+
+                // =============================
+                // 3. VENTILADOR E MOTOR
+                // =============================
+
+                attr(
+                    "dryFan",
+                    "transform",
+                    `rotate(${t * 750} 231 291)`
+                );
+
+                attr(
+                    "dryMotor",
+                    "transform",
+                    `rotate(${t * 450} 409 273)`
+                );
+
+                attr(
+                    "dryRotationMarks",
+                    "stroke-dashoffset",
+                    -t * 105
+                );
+
+
+                // =============================
+                // 4. AÇÚCAR DENTRO DO SECADOR
+                // =============================
+
+                let internalPath = "";
+
+                if (load > .001) {
+
+                    internalPath = "M20 43";
+
+                    for (let i = 0; i <= 45; i++) {
+
+                        const x =
+                            20 + i * 6;
+
+                        const wave =
+                            2 * Math.sin(x * .16 + t * 12);
+
+                        const height =
+                            (
+                                7 +
+                                14 * Math.sin(Math.PI * i / 45)
+                            ) * load;
+
+                        const y =
+                            43 - height + wave * load;
+
+                        internalPath += `L${x} ${y}`;
+                    }
+
+                    internalPath += "L290 43Z";
+                }
+
+                attr(
+                    "dryInternalSugar",
+                    "d",
+                    internalPath
+                );
+
+                internalGrains.forEach((grain, i) => {
+
+                    const p =
+                        (t * 1.7 + i / 132) % 1;
+
+                    const x =
+                        23 + (i * 41 + t * 51) % 262;
+
+                    const y =
+                        38 -
+                        Math.sin(Math.PI * p) *
+                        (10 + i % 40);
+
+                    const opacity =
+                        load *
+                        clamp(Math.sin(Math.PI * p) * 1.8);
+
+                    positionParticle(
+                        grain,
+                        x,
+                        y,
+                        opacity
+                    );
+                });
+
+
+                // =============================
+                // 5. SAÍDA DA UMIDADE
+                // =============================
+
+                vapor.forEach((cloud, i) => {
+
+                    const p =
+                        (t * .95 + i / 10) % 1;
+
+                    cloud.setAttribute(
+                        "rx",
+                        4 + p * 11
+                    );
+
+                    cloud.setAttribute(
+                        "ry",
+                        3 + p * 8
+                    );
+
+                    const x =
+                        567 + p * 20 +
+                        Math.sin(p * 6 + i) * 4;
+
+                    const y =
+                        55 - p * 41;
+
+                    const opacity =
+                        drying *
+                        Math.sin(Math.PI * p) * .36;
+
+                    positionParticle(
+                        cloud,
+                        x,
+                        y,
+                        opacity
+                    );
+                });
+
+
+                // =============================
+                // 6. TRANSFERÊNCIA DO AÇÚCAR
+                // =============================
+
+                const transfer =
+                    phase(t, 2, 2.3) *
+                    (1 - phase(t, 3.05, 3.45));
+
+                attr(
+                    "dryTransfer",
+                    "opacity",
+                    transfer
+                );
+
+                attr(
+                    "dryTransfer",
+                    "stroke-dashoffset",
+                    -t * 130
+                );
+
+
+                // =============================
+                // 7. PREENCHIMENTO DA MOEGA
+                // =============================
+
+                const fillFirst =
+                    ease(phase(t, 3.18, 3.86));
+
+                const fillSecond =
+                    ease(phase(t, 4.04, 4.78));
+
+                const hopper = clamp(
+
+                    ease(phase(t, 2.25, 3.2))
+
+                    - .46 * fillFirst
+
+                    - .49 * fillSecond
+                );
+
+                attr(
+                    "dryHopperSugar",
+                    "y",
+                    265 - 39 * hopper
+                );
+
+
+                // =============================
+                // 8. ENSACAMENTO
+                // =============================
+
+                const firstBag =
+                    t < 3.94;
+
+                const active = firstBag
+
+                    ? phase(t, 3.04, 3.18) *
+                      (1 - phase(t, 3.86, 3.94))
+
+                    : phase(t, 3.96, 4.04) *
+                      (1 - phase(t, 4.78, 4.86));
+
+                const filling = firstBag
+
+                    ? fillFirst
+
+                    : fillSecond;
+
+                fillBag(filling);
+
+                attr(
+                    "dryActiveBag",
+                    "opacity",
+                    active
+                );
+
+                attr(
+                    "dryActiveBag",
+                    "transform",
+
+                    `translate(729 337) ` +
+                    `scale(1 ${.86 + .14 * filling})`
+                );
+
+
+                // =============================
+                // 9. AÇÚCAR CAINDO NOS SACOS
+                // =============================
+
+                const stream = firstBag
+
+                    ? phase(t, 3.18, 3.27) *
+                      (1 - phase(t, 3.73, 3.86))
+
+                    : phase(t, 4.04, 4.13) *
+                      (1 - phase(t, 4.67, 4.78));
+
+                fallingSugar.forEach((grain, i) => {
+
+                    const p =
+                        (t * 4 + i / 38) % 1;
+
+                    const x =
+                        729 +
+                        Math.sin(i * 19 + t * 5) * 4;
+
+                    const y =
+                        282 + p * 18;
+
+                    positionParticle(
+                        grain,
+                        x,
+                        y,
+                        stream
+                    );
+                });
+
+
+                // =============================
+                // 10. FECHAMENTO DO SACO
+                // =============================
+
+                const sealing = Math.max(
+
+                    phase(t, 3.75, 3.81) *
+                    (1 - phase(t, 3.86, 3.92)),
+
+                    phase(t, 4.67, 4.73) *
+                    (1 - phase(t, 4.78, 4.86))
+                );
+
+                attr(
+                    "drySeal",
+                    "opacity",
+                    sealing
+                );
+
+                attr(
+                    "dryLamp",
+                    "fill",
+                    active > .3
+                        ? "#8DE8A9"
+                        : "#84938D"
+                );
+
+
+                // =============================
+                // 11. ESTEIRA DE SAÍDA
+                // =============================
+
+                const belt =
+                    Math.max(0, t - 3.86) * 126;
+
+                attr(
+                    "dryOutputLines",
+                    "d",
+
+                    beltLines(
+                        621, 956, 14,
+                        340, 16,
+                        belt % 14
+                    )
+                );
+
+
+                // =============================
+                // 12. PRIMEIRO SACO PRONTO
+                // =============================
+
+                const firstX =
+                    729 +
+                    Math.max(0, t - 3.86) * 126;
+
+                attr(
+                    "dryBagOne",
+                    "transform",
+                    `translate(${firstX} 337)`
+                );
+
+                attr(
+                    "dryBagOne",
+                    "opacity",
+
+                    phase(t, 3.86, 3.94) *
+
+                    (1 - phase(t, 5.13, 5.3))
+                );
+
+
+                // =============================
+                // 13. SEGUNDO SACO PRONTO
+                // =============================
+
+                const secondX =
+                    729 +
+                    Math.max(0, t - 4.78) * 126;
+
+                attr(
+                    "dryBagTwo",
+                    "transform",
+                    `translate(${secondX} 337)`
+                );
+
+                attr(
+                    "dryBagTwo",
+                    "opacity",
+                    phase(t, 4.78, 4.86)
+                );
+
+
+                // =============================
+                // 14. DESAPARECIMENTO SUAVE
+                // =============================
+
+                plant.setAttribute(
+                    "opacity",
+
+                    1 - ease(phase(t, 5.05, 5.3))
+                );
+            }
+        );
+
+    } finally {
+
+        // REMOVER TODO O CENÁRIO TEMPORÁRIO
+
+        plant.remove();
+
+        hideVehicles();
+
+        stage.classList.remove("working");
+    }
+}
+
+
+// =========================================
+// DÉCIMA ETAPA: FERMENTAÇÃO E DESTILAÇÃO
+// =========================================
+
+async function fermentAndDistill() {
+
+    const stage = $("stage");
+    const scene = $("agricultureScene");
+
+    hideVehicles();
+    setField("empty", true);
+
+    stage.classList.add("working");
+
+    $("status").textContent = "SORTEANDO...";
+
+    const plant = createSVGElement("g", {
+        id: "ethanolScene",
+        transform: "translate(80 64) scale(0.84)"
+    });
+
+    try {
+
+        // =====================================
+        // CONSTRUIR CENÁRIO INDUSTRIAL
+        // =====================================
+
+        plant.innerHTML = `
+
+            <defs>
+
+                <!-- METAL DOS EQUIPAMENTOS -->
+
+                <linearGradient id="etSteel">
+
+                    <stop stop-color="#526778"/>
+                    <stop offset=".2" stop-color="#A9BAC5"/>
+                    <stop offset=".42" stop-color="#DCE4E9"/>
+                    <stop offset=".65" stop-color="#8FA3B2"/>
+                    <stop offset=".85" stop-color="#BDCBD3"/>
+                    <stop offset="1" stop-color="#4B6072"/>
+
+                </linearGradient>
+
+                <linearGradient id="etDark">
+
+                    <stop stop-color="#364958"/>
+                    <stop offset=".45" stop-color="#8DA0AF"/>
+                    <stop offset="1" stop-color="#405363"/>
+
+                </linearGradient>
+
+                <!-- VISORES -->
+
+                <linearGradient id="etGlass"
+                    x2="1" y2="1">
+
+                    <stop stop-color="#152B38"/>
+                    <stop offset=".65" stop-color="#334D60"/>
+                    <stop offset="1" stop-color="#425668"/>
+
+                </linearGradient>
+
+                <!-- LÍQUIDO FERMENTADO -->
+
+                <linearGradient id="etWine"
+                    x2="0" y2="1">
+
+                    <stop stop-color="#D6AE6B"/>
+                    <stop offset=".55" stop-color="#AD773E"/>
+                    <stop offset="1" stop-color="#77502C"/>
+
+                </linearGradient>
+
+                <!-- ETANOL -->
+
+                <linearGradient id="etAlcohol"
+                    x2="0" y2="1">
+
+                    <stop stop-color="#F3FFFF"
+                        stop-opacity=".96"/>
+
+                    <stop offset=".6"
+                        stop-color="#B8E5F3"
+                        stop-opacity=".8"/>
+
+                    <stop offset="1"
+                        stop-color="#87B5CB"
+                        stop-opacity=".85"/>
+
+                </linearGradient>
+
+                <!-- AQUECIMENTO -->
+
+                <linearGradient id="etHeat"
+                    x2="0" y2="1">
+
+                    <stop stop-color="#E8BE77"
+                        stop-opacity="0"/>
+
+                    <stop offset="1"
+                        stop-color="#DC9954"
+                        stop-opacity=".65"/>
+
+                </linearGradient>
+
+
+                <!-- ÁREAS DE RECORTE -->
+
+                <clipPath id="etColumnClip">
+
+                    <rect x="468" y="89"
+                        width="64" height="215" rx="8"/>
+
+                </clipPath>
+
+                <clipPath id="etCondenserClip">
+
+                    <rect x="607" y="119"
+                        width="136" height="67" rx="12"/>
+
+                </clipPath>
+
+                <clipPath id="etReceiverClip">
+
+                    <rect x="798" y="230"
+                        width="104" height="87" rx="11"/>
+
+                </clipPath>
+
+
+                <!-- =================================
+                     MODELO DAS DORNAS
+                ================================== -->
+
+                <g id="etFermenter">
+
+                    <!-- SUPORTES -->
+
+                    <g fill="url(#etDark)"
+                        stroke="#526776"
+                        stroke-width="2">
+
+                        <path d="M-60 267H-44
+                                 L-49 351H-70Z
+                                 M44 267H60
+                                 L70 351H49Z"/>
+
+                        <rect x="-77" y="346"
+                            width="38" height="8" rx="2"/>
+
+                        <rect x="39" y="346"
+                            width="38" height="8" rx="2"/>
+
+                        <path d="M-50 322H50"
+                            stroke="#8C9CA9"
+                            stroke-width="5"/>
+
+                    </g>
+
+                    <!-- CORPO DA DORNA -->
+
+                    <path d="M-78 155
+                             Q-78 128 0 128
+                             Q78 128 78 155
+                             V267
+                             Q78 290 0 290
+                             Q-78 290 -78 267Z"
+                        fill="url(#etSteel)"
+                        stroke="#536879"
+                        stroke-width="2.5"/>
+
+                    <ellipse cy="155"
+                        rx="78" ry="23"
+                        fill="url(#etSteel)"
+                        stroke="#B9C9D4"
+                        stroke-width="2"/>
+
+                    <!-- CONEXÃO SUPERIOR -->
+
+                    <rect x="-16" y="111"
+                        width="32" height="23" rx="4"
+                        fill="url(#etDark)"
+                        stroke="#ADBFcb"
+                        stroke-width="1.5"/>
+
+                    <path d="M-9 117V128
+                             M0 117V128
+                             M9 117V128"
+                        stroke="#B6C6CF"
+                        stroke-width="2"/>
+
+                    <!-- VISOR -->
+
+                    <rect x="-58" y="170"
+                        width="116" height="105" rx="14"
+                        fill="#405665"
+                        stroke="#D1DCE2"
+                        stroke-width="2"/>
+
+                    <rect x="-50" y="178"
+                        width="100" height="89" rx="10"
+                        fill="url(#etGlass)"/>
+
+                    <path d="M-77 160H-65
+                             M65 160H77
+                             M-77 263H-65
+                             M65 263H77"
+                        stroke="#E1E8EB"
+                        stroke-width="3"/>
+
+                    <!-- MANÔMETRO -->
+
+                    <circle cx="49" cy="146"
+                        r="10"
+                        fill="#D6E1E5"
+                        stroke="#536777"
+                        stroke-width="2"/>
+
+                    <path d="M49 146L54 141"
+                        stroke="#425564"
+                        stroke-width="2"
+                        stroke-linecap="round"/>
+
+                </g>
+
+            </defs>
+
+
+            <!-- =================================
+                 GALPÃO INDUSTRIAL
+            ================================== -->
+
+            <g fill="none"
+                stroke="#A5B6CE"
+                stroke-width="5"
+                opacity=".27">
+
+                <path d="M54 365V101L500 27
+                         946 101V365
+                         M54 101H946
+                         M107 101V365
+                         M379 101V365
+                         M628 101V365
+                         M892 101V365"/>
+
+                <path d="M54 101L208 75
+                         379 101L500 27
+                         628 101L790 75
+                         946 101"/>
+
+                <path d="M107 104L148 145
+                         M892 104L851 145"/>
+
+            </g>
+
+            <!-- ILUMINAÇÃO -->
+
+            <g fill="#FFF0BF" opacity=".7">
+
+                <rect x="190" y="99"
+                    width="49" height="5" rx="2"/>
+
+                <rect x="476" y="99"
+                    width="48" height="5" rx="2"/>
+
+                <rect x="760" y="99"
+                    width="49" height="5" rx="2"/>
+
+            </g>
+
+            <ellipse cx="500" cy="371"
+                rx="452" ry="12"
+                fill="#111A39"
+                opacity=".45"/>
+
+            <path d="M52 360H948"
+                stroke="#8192B2"
+                stroke-width="2"/>
+
+
+            <!-- =================================
+                 ALIMENTAÇÃO DAS DORNAS
+            ================================== -->
+
+            <g fill="none" stroke-linejoin="round">
+
+                <path d="M53 207H68V119H145V139
+                         M145 119H321V139"
+                    stroke="#344755"
+                    stroke-width="18"/>
+
+                <path d="M53 207H68V119H145V139
+                         M145 119H321V139"
+                    stroke="url(#etSteel)"
+                    stroke-width="12"/>
+
+                <path id="etFeed"
+                    d="M53 207H68V119H145V139
+                       M145 119H321V139"
+                    stroke="#DFBC7B"
+                    stroke-width="5"
+                    stroke-dasharray="8 11"
+                    opacity="0"/>
+
+            </g>
+
+
+            <!-- =================================
+                 TUBULAÇÃO DO FERMENTADO
+            ================================== -->
+
+            <g fill="none" stroke-linejoin="round">
+
+                <path d="M145 288V322H406V238H454
+                         M321 288V322"
+                    stroke="#344755"
+                    stroke-width="19"/>
+
+                <path d="M145 288V322H406V238H454
+                         M321 288V322"
+                    stroke="url(#etSteel)"
+                    stroke-width="13"/>
+
+                <path id="etTransfer"
+                    d="M145 288V322H406V238H454
+                       M321 288V322"
+                    stroke="#D0A56C"
+                    stroke-width="6"
+                    stroke-dasharray="10 13"
+                    opacity="0"/>
+
+            </g>
+
+
+            <!-- =================================
+                 DORNAS DE FERMENTAÇÃO
+            ================================== -->
+
+            <use href="#etFermenter"
+                transform="translate(145 0)"/>
+
+            <use href="#etFermenter"
+                transform="translate(321 0)"/>
+
+            <g id="etTankContents"></g>
+
+
+            <!-- =================================
+                 BOMBA DE TRANSFERÊNCIA
+            ================================== -->
+
+            <g transform="translate(406 322)">
+
+                <circle r="20"
+                    fill="#3D5364"
+                    stroke="#AEBFCA"
+                    stroke-width="2"/>
+
+                <circle r="14"
+                    fill="url(#etDark)"
+                    stroke="#C9D3D8"/>
+
+                <g id="etPump">
+
+                    <path d="M-9 0H9M0 -9V9"
+                        stroke="#DBE4E7"
+                        stroke-width="3"/>
+
+                    <circle r="4"
+                        fill="#415B70"/>
+
+                </g>
+
+            </g>
+
+            <!-- VÁLVULAS -->
+
+            <g fill="url(#etDark)"
+                stroke="#B8C6CD"
+                stroke-width="1.5">
+
+                <rect x="135" y="297"
+                    width="20" height="11" rx="2"/>
+
+                <rect x="311" y="297"
+                    width="20" height="11" rx="2"/>
+
+            </g>
+
+
+            <!-- =================================
+                 SAÍDA DE CO2
+            ================================== -->
+
+            <g fill="none"
+                stroke="#9CADBD"
+                stroke-width="8"
+                stroke-linejoin="round">
+
+                <path d="M177 146V92H206V77"/>
+
+                <path d="M353 146V92H382V77"/>
+
+            </g>
+
+            <g id="etGas"></g>
+
+
+            <!-- =================================
+                 COLUNA DE DESTILAÇÃO
+            ================================== -->
+
+            <!-- SUPORTES -->
+
+            <g fill="url(#etDark)"
+                stroke="#526674"
+                stroke-width="2">
+
+                <path d="M451 307H465
+                         L457 350H440Z
+                         M535 307H549
+                         L560 350H543Z"/>
+
+                <rect x="432" y="348"
+                    width="42" height="8" rx="2"/>
+
+                <rect x="535" y="348"
+                    width="40" height="8" rx="2"/>
+
+            </g>
+
+            <!-- CORPO METÁLICO -->
+
+            <path d="M444 75
+                     Q444 52 500 52
+                     Q556 52 556 75
+                     V301
+                     Q556 323 500 323
+                     Q444 323 444 301Z"
+                fill="url(#etSteel)"
+                stroke="#526878"
+                stroke-width="2.5"/>
+
+            <ellipse cx="500" cy="76"
+                rx="56" ry="19"
+                fill="url(#etSteel)"
+                stroke="#D2DEE3"
+                stroke-width="1.7"/>
+
+            <rect x="485" y="42"
+                width="30" height="16" rx="3"
+                fill="url(#etDark)"
+                stroke="#C0D0D9"/>
+
+            <!-- VISOR DA COLUNA -->
+
+            <rect x="459" y="81"
+                width="82" height="231" rx="12"
+                fill="#536878"
+                stroke="#C9D5DD"
+                stroke-width="2"/>
+
+            <rect x="468" y="89"
+                width="64" height="215" rx="8"
+                fill="url(#etGlass)"/>
+
+            <g clip-path="url(#etColumnClip)">
+
+                <rect id="etColumnHeat"
+                    x="468" y="90"
+                    width="64" height="215"
+                    fill="url(#etHeat)"
+                    opacity="0"/>
+
+                <!-- VAPOR SUBINDO -->
+
+                <g id="etColumnBubbles"></g>
+
+                <!-- BANDEJAS DA COLUNA -->
+
+                <g id="etTrays"></g>
+
+                <!-- REFLEXO DO VIDRO -->
+
+                <path d="M476 95V297"
+                    stroke="#FFFFFF"
+                    stroke-width="3"
+                    opacity=".13"/>
+
+            </g>
+
+            <!-- CONEXÕES LATERAIS -->
+
+            <g fill="url(#etSteel)"
+                stroke="#617888"
+                stroke-width="1.5">
+
+                <rect x="440" y="124"
+                    width="14" height="8" rx="2"/>
+
+                <rect x="546" y="124"
+                    width="14" height="8" rx="2"/>
+
+                <rect x="440" y="203"
+                    width="14" height="8" rx="2"/>
+
+                <rect x="546" y="203"
+                    width="14" height="8" rx="2"/>
+
+                <rect x="440" y="281"
+                    width="14" height="8" rx="2"/>
+
+                <rect x="546" y="281"
+                    width="14" height="8" rx="2"/>
+
+            </g>
+
+
+            <!-- =================================
+                 VAPOR DE AQUECIMENTO
+            ================================== -->
+
+            <g fill="none" stroke-linejoin="round">
+
+                <path d="M438 346H423V288H444"
+                    stroke="#394E60"
+                    stroke-width="16"/>
+
+                <path d="M438 346H423V288H444"
+                    stroke="url(#etSteel)"
+                    stroke-width="10"/>
+
+                <path id="etHeating"
+                    d="M438 346H423V288H444"
+                    stroke="#E9BD7D"
+                    stroke-width="4"
+                    stroke-dasharray="6 8"
+                    opacity="0"/>
+
+            </g>
+
+
+            <!-- =================================
+                 VAPOR ALCOÓLICO
+            ================================== -->
+
+            <g fill="none" stroke-linejoin="round">
+
+                <path d="M500 42V34H675V105"
+                    stroke="#344755"
+                    stroke-width="20"/>
+
+                <path d="M500 42V34H675V105"
+                    stroke="url(#etSteel)"
+                    stroke-width="13"/>
+
+                <path id="etVaporPipe"
+                    d="M500 42V34H675V105"
+                    stroke="#EDF4F6"
+                    stroke-width="5"
+                    stroke-dasharray="7 12"
+                    opacity="0"/>
+
+            </g>
+
+
+            <!-- =================================
+                 CONDENSADOR HORIZONTAL
+            ================================== -->
+
+            <!-- SUPORTES -->
+
+            <g fill="url(#etDark)"
+                stroke="#586D7E"
+                stroke-width="2">
+
+                <path d="M615 186H629
+                         L625 350H608Z
+                         M724 186H738
+                         L746 350H729Z"/>
+
+                <path d="M625 312H733"
+                    stroke-width="6"/>
+
+                <path d="M625 315L735 235
+                         M625 235L735 315"
+                    stroke-width="4"/>
+
+                <rect x="600" y="347"
+                    width="38" height="7" rx="2"/>
+
+                <rect x="719" y="347"
+                    width="38" height="7" rx="2"/>
+
+            </g>
+
+            <!-- CORPO DO CONDENSADOR -->
+
+            <rect x="589" y="103"
+                width="172" height="99" rx="34"
+                fill="url(#etSteel)"
+                stroke="#C0D0D8"
+                stroke-width="2"/>
+
+            <ellipse cx="599" cy="152"
+                rx="13" ry="42"
+                fill="url(#etDark)"
+                stroke="#8CA1AF"
+                stroke-width="2"/>
+
+            <ellipse cx="751" cy="152"
+                rx="13" ry="42"
+                fill="url(#etSteel)"
+                stroke="#8195A2"
+                stroke-width="2"/>
+
+            <!-- VISOR -->
+
+            <rect x="600" y="112"
+                width="150" height="81" rx="17"
+                fill="#4B6579"
+                stroke="#C7D6E0"
+                stroke-width="2"/>
+
+            <rect x="607" y="119"
+                width="136" height="67" rx="12"
+                fill="#20475E"/>
+
+            <g clip-path="url(#etCondenserClip)">
+
+                <rect id="etCoolingGlow"
+                    x="607" y="119"
+                    width="136" height="67"
+                    fill="#72BCD8"
+                    opacity=".12"/>
+
+                <!-- ÁGUA DE RESFRIAMENTO -->
+
+                <g id="etCoolingWaves"
+                    opacity=".5"
+                    fill="none"
+                    stroke="#74BDD9"
+                    stroke-width="2">
+
+                    <path d="M598 132Q612 127 626 132
+                             T654 132T682 132T710 132
+                             T738 132T766 132"/>
+
+                    <path d="M598 156Q612 151 626 156
+                             T654 156T682 156T710 156
+                             T738 156T766 156"/>
+
+                    <path d="M598 178Q612 173 626 178
+                             T654 178T682 178T710 178
+                             T738 178T766 178"/>
+
+                </g>
+
+                <!-- SERPENTINA -->
+
+                <path d="M617 126H731
+                         Q739 126 739 134
+                         T731 142H620
+                         Q611 142 611 150
+                         T620 158H731
+                         Q739 158 739 166
+                         T731 174H619"
+                    fill="none"
+                    stroke="#1A3347"
+                    stroke-width="10"
+                    stroke-linecap="round"/>
+
+                <path d="M617 126H731
+                         Q739 126 739 134
+                         T731 142H620
+                         Q611 142 611 150
+                         T620 158H731
+                         Q739 158 739 166
+                         T731 174H619"
+                    fill="none"
+                    stroke="#A8CEDF"
+                    stroke-width="6"
+                    stroke-linecap="round"/>
+
+                <path id="etCondensation"
+                    d="M617 126H731
+                       Q739 126 739 134
+                       T731 142H620
+                       Q611 142 611 150
+                       T620 158H731
+                       Q739 158 739 166
+                       T731 174H619"
+                    fill="none"
+                    stroke="#F0FFFF"
+                    stroke-width="3.5"
+                    stroke-dasharray="7 13"
+                    opacity="0"/>
+
+            </g>
+
+
+            <!-- =================================
+                 CIRCUITO DE RESFRIAMENTO
+            ================================== -->
+
+            <g fill="none" stroke-linejoin="round">
+
+                <path d="M613 201V237H579V282
+                         M733 201V245H766V282"
+                    stroke="#354F67"
+                    stroke-width="12"/>
+
+                <path d="M613 201V237H579V282
+                         M733 201V245H766V282"
+                    stroke="#8EAFC6"
+                    stroke-width="7"/>
+
+                <path id="etCoolingWater"
+                    d="M579 282V237H613V201
+                       M733 201V245H766V282"
+                    stroke="#76CCE9"
+                    stroke-width="3.5"
+                    stroke-dasharray="6 9"
+                    opacity="0"/>
+
+            </g>
+
+
+            <!-- =================================
+                 TRANSFERÊNCIA DO ETANOL
+            ================================== -->
+
+            <g fill="none" stroke-linejoin="round">
+
+                <path d="M761 151H850V213"
+                    stroke="#344755"
+                    stroke-width="19"/>
+
+                <path d="M761 151H850V213"
+                    stroke="url(#etSteel)"
+                    stroke-width="13"/>
+
+                <path id="etProduct"
+                    d="M761 151H850V213"
+                    stroke="#E1F7FF"
+                    stroke-width="5.5"
+                    stroke-dasharray="9 12"
+                    opacity="0"/>
+
+            </g>
+
+
+            <!-- =================================
+                 RESERVATÓRIO FINAL
+            ================================== -->
+
+            <!-- SUPORTES -->
+
+            <g fill="url(#etDark)"
+                stroke="#526674"
+                stroke-width="2">
+
+                <path d="M784 312H799
+                         L795 350H779Z
+                         M901 312H916
+                         L923 350H906Z"/>
+
+                <rect x="772" y="347"
+                    width="36" height="8" rx="2"/>
+
+                <rect x="896" y="347"
+                    width="36" height="8" rx="2"/>
+
+            </g>
+
+            <!-- CORPO METÁLICO -->
+
+            <path d="M773 216
+                     Q773 194 850 194
+                     Q927 194 927 216
+                     V311
+                     Q927 332 850 332
+                     Q773 332 773 311Z"
+                fill="url(#etSteel)"
+                stroke="#536979"
+                stroke-width="2.5"/>
+
+            <ellipse cx="850" cy="216"
+                rx="77" ry="21"
+                fill="url(#etSteel)"
+                stroke="#C2D0D8"
+                stroke-width="2"/>
+
+            <!-- VISOR -->
+
+            <rect x="788" y="222"
+                width="124" height="103" rx="14"
+                fill="#476275"
+                stroke="#C6D7E0"
+                stroke-width="2"/>
+
+            <rect x="798" y="230"
+                width="104" height="87" rx="11"
+                fill="url(#etGlass)"/>
+
+            <g clip-path="url(#etReceiverClip)">
+
+                <!-- NÍVEL DO ETANOL -->
+
+                <rect id="etProductLevel"
+                    x="798" y="317"
+                    width="104" height="90"
+                    fill="url(#etAlcohol)"/>
+
+                <!-- SUPERFÍCIE DO LÍQUIDO -->
+
+                <path id="etProductSurface"
+                    fill="none"
+                    stroke="#F0FFFF"
+                    stroke-width="2.5"
+                    opacity="0"/>
+
+                <path d="M850 222V251"
+                    stroke="#E4FBFF"
+                    stroke-width="3.5"
+                    stroke-dasharray="3 6"
+                    opacity=".3"/>
+
+                <g id="etProductDrops"></g>
+
+                <rect x="805" y="236"
+                    width="5" height="75" rx="2"
+                    fill="#FFFFFF"
+                    opacity=".17"/>
+
+            </g>
+
+            <!-- INDICADORES DE NÍVEL -->
+
+            <path d="M913 245H921
+                     M913 260H921
+                     M913 275H921
+                     M913 290H921
+                     M913 305H921"
+                stroke="#D8E4EB"
+                stroke-width="2"/>
+
+
+            <!-- =================================
+                 PAINEL DE CONTROLE
+            ================================== -->
+
+            <rect x="565" y="302"
+                width="39" height="46" rx="4"
+                fill="#4D6177"
+                stroke="#B1C2CE"
+                stroke-width="1.5"/>
+
+            <rect x="571" y="308"
+                width="27" height="13" rx="2"
+                fill="#263E49"/>
+
+            <path d="M576 314H593"
+                stroke="#A1E5BE"
+                stroke-width="2"/>
+
+            <circle id="etLamp"
+                cx="576" cy="334"
+                r="4"
+                fill="#7E9290"/>
+
+            <circle cx="591" cy="334"
+                r="4"
+                fill="#D9BF76"/>
+
+        `;
+
+        scene.appendChild(plant);
+
+
+        // =====================================
+        // FUNÇÕES AUXILIARES
+        // =====================================
+
+        const el = id =>
+            plant.querySelector("#" + id);
+
+        const attr = (id, key, value) =>
+            el(id).setAttribute(key, value);
+
+        const clamp = value =>
+            Math.max(0, Math.min(1, value));
+
+        const phase = (t, start, end) =>
+            clamp((t - start) / (end - start));
+
+
+        function make(parent, tag, attrs = {}) {
+
+            const element =
+                createSVGElement(tag, attrs);
+
+            parent.appendChild(element);
+
+            return element;
+        }
+
+
+        function setAttributes(element, attrs) {
+
+            for (const [key, value] of Object.entries(attrs)) {
+
+                element.setAttribute(key, value);
+            }
+        }
+
+
+        function pulse(t, start, fadeIn, fadeOut, end) {
+
+            return phase(t, start, fadeIn) *
+                (1 - phase(t, fadeOut, end));
+        }
+
+
+        function animateFlow(
+            id,
+            t,
+            start,
+            fadeIn,
+            fadeOut,
+            end,
+            speed
+        ) {
+
+            attr(
+                id,
+                "opacity",
+                pulse(t, start, fadeIn, fadeOut, end)
+            );
+
+            attr(
+                id,
+                "stroke-dashoffset",
+                -t * speed
+            );
+        }
+
+
+        // =====================================
+        // CONSTRUIR CONTEÚDO DAS DORNAS
+        // =====================================
+
+        const tanks = [145, 321].map((x, index) => {
+
+            const container =
+                el("etTankContents");
+
+            const clip = make(
+                container,
+                "clipPath",
+                {
+                    id: "etTankClip" + index
+                }
+            );
+
+            make(clip, "rect", {
+                x: x - 50,
+                y: 178,
+                width: 100,
+                height: 89,
+                rx: 10
+            });
+
+            const group = make(
+                container,
+                "g",
+                {
+                    "clip-path":
+                        `url(#etTankClip${index})`
+                }
+            );
+
+            // LÍQUIDO FERMENTADO
+
+            const liquid = make(group, "rect", {
+                x: x - 50,
+                y: 267,
+                width: 100,
+                height: 0,
+                fill: "url(#etWine)"
+            });
+
+            // BOLHAS DE FERMENTAÇÃO
+
+            const bubbles = Array.from(
+                { length: 33 },
+                (_, i) => make(group, "circle", {
+                    r: 1.4 + i % 4 * .65,
+                    fill: "#FFF0BD",
+                    opacity: 0
+                })
+            );
+
+            // ESPUMA NA SUPERFÍCIE
+
+            const foam = make(group, "path", {
+                fill: "none",
+                stroke: "#ECD4A4",
+                "stroke-width": 4,
+                "stroke-linecap": "round",
+                opacity: 0
+            });
+
+            // REFLEXO DO VISOR
+
+            make(group, "rect", {
+                x: x - 43,
+                y: 184,
+                width: 5,
+                height: 76,
+                rx: 2,
+                fill: "#FFFFFF",
+                opacity: .13
+            });
+
+            return {
+                x,
+                liquid,
+                bubbles,
+                foam
+            };
+        });
+
+
+        // =====================================
+        // PARTÍCULAS DE CO2
+        // =====================================
+
+        const gasParticles = [206, 382].flatMap(x =>
+
+            Array.from(
+                { length: 7 },
+                (_, i) => ({
+
+                    x,
+
+                    index: i,
+
+                    element: make(
+                        el("etGas"),
+                        "ellipse",
+                        {
+                            fill: "#E8EFF2",
+                            opacity: 0
+                        }
+                    )
+                })
+            )
+        );
+
+
+        // =====================================
+        // CONSTRUIR BANDEJAS DA COLUNA
+        // =====================================
+
+        const trays = Array.from(
+            { length: 8 },
+            (_, i) => {
+
+                const y = 111 + i * 25;
+
+                const group =
+                    make(el("etTrays"), "g");
+
+                // BANDEJA HORIZONTAL
+
+                make(group, "path", {
+                    d: `M468 ${y}H532`,
+                    stroke: "#C0D1DC",
+                    "stroke-width": 3
+                });
+
+                // PASSAGEM ENTRE BANDEJAS
+
+                make(group, "path", {
+                    d: `M${i % 2 ? 480 : 511} ${y}v10`,
+                    stroke: "#B4C6D1",
+                    "stroke-width": 3
+                });
+
+                const liquid = make(
+                    group,
+                    "rect",
+                    {
+                        x: 470,
+                        y: y - 5,
+                        width: 60,
+                        height: 4,
+                        fill: "#E1B777",
+                        opacity: 0
+                    }
+                );
+
+                return {
+                    liquid,
+                    index: i
+                };
+            }
+        );
+
+
+        // =====================================
+        // PARTÍCULAS DE VAPOR
+        // =====================================
+
+        const vapor = Array.from(
+            { length: 62 },
+            (_, i) => make(
+                el("etColumnBubbles"),
+                "circle",
+                {
+                    r: 1.3 + i % 4 * .6,
+                    fill: "#F8E6C4",
+                    opacity: 0
+                }
+            )
+        );
+
+
+        // =====================================
+        // GOTAS DE ETANOL
+        // =====================================
+
+        const drops = Array.from(
+            { length: 15 },
+            (_, i) => make(
+                el("etProductDrops"),
+                "circle",
+                {
+                    r: 1 + i % 3 * .4,
+                    fill: "#ECFFFF",
+                    opacity: 0
+                }
+            )
+        );
+
+
+        // =====================================
+        // ANIMAÇÃO PRINCIPAL
+        // =====================================
+
+        await tween(
+            ETHANOL_DURATION,
+            progress => {
+
+                const t =
+                    progress * ETHANOL_DURATION / 1000;
+
+
+                // =============================
+                // 1. ALIMENTAÇÃO DAS DORNAS
+                // =============================
+
+                const fermentation =
+                    pulse(t, .3, .85, 1.9, 2.5);
+
+                animateFlow(
+                    "etFeed",
+                    t,
+                    0, .18, .85, 1.2,
+                    100
+                );
+
+
+                // =============================
+                // 2. FERMENTAÇÃO
+                // =============================
+
+                tanks.forEach(
+                    ({ x, liquid, bubbles, foam }, i) => {
+
+                        const delay =
+                            i * .16;
+
+                        const fill = ease(
+                            phase(t, delay, .88 + delay)
+                        );
+
+                        const drain = ease(
+                            phase(
+                                t,
+                                1.75 + delay,
+                                2.85 + delay
+                            )
+                        );
+
+                        const height =
+                            12 + 66 * fill - 65 * drain;
+
+                        const y =
+                            267 - height;
+
+                        setAttributes(liquid, {
+                            y,
+                            height
+                        });
+
+
+                        // ESPUMA NA SUPERFÍCIE
+
+                        const wave =
+                            Math.sin(t * 10 + i) * 1.6;
+
+                        setAttributes(foam, {
+
+                            d: `M${x - 47} ${y}
+                                Q${x - 23} ${y + wave}
+                                ${x} ${y}
+                                T${x + 47} ${y}`,
+
+                            opacity: fermentation * .85
+                        });
+
+
+                        // BOLHAS SUBINDO
+
+                        bubbles.forEach((bubble, j) => {
+
+                            const p =
+                                (t * 1.55 + j / 33) % 1;
+
+                            const bubbleX =
+                                x - 44 +
+                                (j * 37) % 88 +
+                                Math.sin(t * 5 + j) * 2;
+
+                            const bubbleY =
+                                265 -
+                                p * Math.max(0, height - 4);
+
+                            const opacity =
+                                fermentation *
+                                Math.sin(Math.PI * p) * .8;
+
+                            setAttributes(bubble, {
+                                cx: bubbleX,
+                                cy: bubbleY,
+                                opacity
+                            });
+                        });
+                    }
+                );
+
+
+                // =============================
+                // 3. LIBERAÇÃO DE CO2
+                // =============================
+
+                gasParticles.forEach(
+                    ({ x, index, element }) => {
+
+                        const p =
+                            (t * 1.3 + index / 7) % 1;
+
+                        setAttributes(element, {
+
+                            cx:
+                                x + p * 12 +
+                                Math.sin(
+                                    index * 3 + p * 6
+                                ) * 4,
+
+                            cy:
+                                75 - p * 35,
+
+                            rx:
+                                2 + p * 9,
+
+                            ry:
+                                2 + p * 6,
+
+                            opacity:
+                                fermentation *
+                                Math.sin(Math.PI * p) * .3
+                        });
+                    }
+                );
+
+
+                // =============================
+                // 4. TRANSFERÊNCIA DO FERMENTADO
+                // =============================
+
+                animateFlow(
+                    "etTransfer",
+                    t,
+                    1.55, 1.85, 2.75, 3.1,
+                    125
+                );
+
+                attr(
+                    "etPump",
+                    "transform",
+                    `rotate(${Math.max(0, t - 1.55) * 650})`
+                );
+
+
+                // =============================
+                // 5. AQUECIMENTO DA COLUNA
+                // =============================
+
+                const heat =
+                    pulse(t, 1.95, 2.45, 4.2, 4.85);
+
+                animateFlow(
+                    "etHeating",
+                    t,
+                    1.95, 2.4, 4.2, 4.85,
+                    90
+                );
+
+                attr(
+                    "etColumnHeat",
+                    "opacity",
+                    heat
+                );
+
+
+                // =============================
+                // 6. BANDEJAS DE DESTILAÇÃO
+                // =============================
+
+                trays.forEach(({ liquid, index }) => {
+
+                    const activation = ease(
+
+                        phase(
+                            t,
+                            2.05 + (7 - index) * .075,
+                            2.4 + (7 - index) * .075
+                        )
+                    );
+
+                    liquid.setAttribute(
+                        "opacity",
+                        heat * activation * .8
+                    );
+                });
+
+
+                // =============================
+                // 7. VAPOR SUBINDO PELA COLUNA
+                // =============================
+
+                vapor.forEach((particle, i) => {
+
+                    const p = (
+
+                        Math.max(0, t - 2) * .95 +
+                        i / 62
+
+                    ) % 1;
+
+                    const x =
+                        476 +
+                        (i * 19) % 47 +
+                        Math.sin(t * 5 + i) * 3;
+
+                    const y =
+                        300 - p * 205;
+
+                    const opacity =
+                        heat *
+                        Math.sin(Math.PI * p) * .8;
+
+                    setAttributes(particle, {
+                        cx: x,
+                        cy: y,
+                        opacity
+                    });
+                });
+
+
+                // =============================
+                // 8. VAPOR ALCOÓLICO
+                // =============================
+
+                animateFlow(
+                    "etVaporPipe",
+                    t,
+                    2.8, 3.15, 4.05, 4.5,
+                    115
+                );
+
+
+                // =============================
+                // 9. RESFRIAMENTO
+                // =============================
+
+                const cooling =
+                    pulse(t, 3.05, 3.4, 4.7, 5.05);
+
+                attr(
+                    "etCoolingGlow",
+                    "opacity",
+                    .12 + .55 * cooling
+                );
+
+                attr(
+                    "etCoolingWaves",
+                    "transform",
+                    `translate(${Math.sin(t * 4) * 8} 0)`
+                );
+
+                attr(
+                    "etCoolingWaves",
+                    "opacity",
+                    .3 + .5 * cooling
+                );
+
+                animateFlow(
+                    "etCoolingWater",
+                    t,
+                    3.05, 3.35, 4.7, 5.05,
+                    100
+                );
+
+
+                // =============================
+                // 10. CONDENSAÇÃO
+                // =============================
+
+                animateFlow(
+                    "etCondensation",
+                    t,
+                    3.15, 3.45, 4.5, 4.9,
+                    180
+                );
+
+
+                // =============================
+                // 11. TRANSFERÊNCIA DO ETANOL
+                // =============================
+
+                animateFlow(
+                    "etProduct",
+                    t,
+                    3.65, 3.95, 4.8, 5.1,
+                    120
+                );
+
+
+                // =============================
+                // 12. PREENCHIMENTO DO TANQUE
+                // =============================
+
+                const product =
+                    ease(phase(t, 3.85, 5.05));
+
+                const level =
+                    317 - 70 * product;
+
+                attr(
+                    "etProductLevel",
+                    "y",
+                    level
+                );
+
+                const wave =
+                    Math.sin(t * 11) * 1.4;
+
+                attr(
+                    "etProductSurface",
+                    "d",
+
+                    `M798 ${level}
+                     Q824 ${level + wave}
+                     850 ${level}
+                     T902 ${level}`
+                );
+
+                attr(
+                    "etProductSurface",
+                    "opacity",
+                    product > .005 ? .9 : 0
+                );
+
+
+                // =============================
+                // 13. ETANOL CAINDO NO TANQUE
+                // =============================
+
+                const stream =
+                    pulse(t, 3.75, 4, 4.8, 5.1);
+
+                drops.forEach((drop, i) => {
+
+                    const p =
+                        (t * 2.8 + i / 15) % 1;
+
+                    const x =
+                        850 +
+                        Math.sin(i * 7 + t * 3) * 2.6;
+
+                    const y =
+                        230 +
+                        Math.max(0, level - 230) * p;
+
+                    setAttributes(drop, {
+                        cx: x,
+                        cy: y,
+                        opacity: stream
+                    });
+                });
+
+
+                // =============================
+                // 14. PAINEL DE CONTROLE
+                // =============================
+
+                attr(
+                    "etLamp",
+                    "fill",
+
+                    heat > .2
+                        ? "#8DE8A9"
+                        : "#7E9290"
+                );
+
+
+                // =============================
+                // 15. DESAPARECIMENTO SUAVE
+                // =============================
+
+                plant.setAttribute(
+                    "opacity",
+
+                    1 - ease(phase(t, 5.08, 5.3))
+                );
+            }
+        );
+
+    } finally {
+
+        // REMOVER CENÁRIO TEMPORÁRIO
+
+        plant.remove();
+
+        hideVehicles();
+
+        stage.classList.remove("working");
+    }
+}
+
+
+// =========================================
+// DÉCIMA PRIMEIRA ETAPA: COGERAÇÃO DE ENERGIA
+// =========================================
+
+async function generateEnergy() {
+
+    const stage = $("stage");
+    const scene = $("agricultureScene");
+
+    hideVehicles();
+    setField("empty", true);
+
+    stage.classList.add("working");
+
+    $("status").textContent = "SORTEANDO...";
+
+    const plant = createSVGElement("g", {
+        id: "cogenerationScene",
+        transform: "translate(80 64) scale(0.84)"
+    });
+
+    try {
+
+        // =====================================
+        // CONSTRUIR CENÁRIO INDUSTRIAL
+        // =====================================
+
+        plant.innerHTML = `
+
+            <defs>
+
+                <!-- GRADIENTES METÁLICOS -->
+
+                <linearGradient id="cgSteel">
+                    <stop stop-color="#485E70"/>
+                    <stop offset=".21" stop-color="#A9BBC7"/>
+                    <stop offset=".43" stop-color="#D9E3E8"/>
+                    <stop offset=".66" stop-color="#8CA0AE"/>
+                    <stop offset=".84" stop-color="#B8CAD4"/>
+                    <stop offset="1" stop-color="#495E6E"/>
+                </linearGradient>
+
+                <linearGradient id="cgDark"
+                    x2="0" y2="1">
+
+                    <stop stop-color="#90A3B2"/>
+                    <stop offset="1" stop-color="#344756"/>
+                </linearGradient>
+
+                <linearGradient id="cgGlass"
+                    x2="0" y2="1">
+
+                    <stop stop-color="#192B38"/>
+                    <stop offset="1" stop-color="#405665"/>
+                </linearGradient>
+
+                <linearGradient id="cgBlue">
+                    <stop stop-color="#2C3776"/>
+                    <stop offset=".5" stop-color="#617DB0"/>
+                    <stop offset="1" stop-color="#283C72"/>
+                </linearGradient>
+
+                <!-- COBRE DO GERADOR -->
+
+                <linearGradient id="cgCopper">
+                    <stop stop-color="#8F562F"/>
+                    <stop offset=".35" stop-color="#E3AB69"/>
+                    <stop offset=".65" stop-color="#B9783D"/>
+                    <stop offset="1" stop-color="#8B4D2B"/>
+                </linearGradient>
+
+                <!-- ÁGUA E COMBUSTÃO -->
+
+                <linearGradient id="cgWater"
+                    x2="0" y2="1">
+
+                    <stop stop-color="#92CDE1"/>
+                    <stop offset="1" stop-color="#386E98"/>
+                </linearGradient>
+
+                <linearGradient id="cgFire"
+                    x2="0" y2="1">
+
+                    <stop stop-color="#FFDB68"/>
+                    <stop offset=".5" stop-color="#F79739"/>
+                    <stop offset="1" stop-color="#D34F26"/>
+                </linearGradient>
+
+                <radialGradient id="cgFurnaceGlow">
+                    <stop stop-color="#FDA744"
+                        stop-opacity=".7"/>
+
+                    <stop offset="1"
+                        stop-color="#D95725"
+                        stop-opacity="0"/>
+                </radialGradient>
+
+                <!-- TEXTURA DO BAGAÇO -->
+
+                <pattern id="cgBagasse"
+                    width="19" height="14"
+                    patternUnits="userSpaceOnUse">
+
+                    <rect width="19" height="14"
+                        fill="#9E895E"/>
+
+                    <path d="M1 3L10 7
+                             M12 1L17 5
+                             M2 13L10 10
+                             M13 12L18 9"
+                        stroke="#D3C49A"
+                        stroke-width="2.7"
+                        stroke-linecap="round"/>
+
+                    <path d="M2 8L6 10M10 2L13 5"
+                        stroke="#776643"
+                        stroke-width="2"/>
+                </pattern>
+
+                <!-- ÁREAS DE RECORTE -->
+
+                <clipPath id="cgFeedClip">
+                    <rect width="185"
+                        height="19" rx="9"/>
+                </clipPath>
+
+                <clipPath id="cgFurnaceClip">
+                    <rect x="246" y="217"
+                        width="136" height="88" rx="8"/>
+                </clipPath>
+
+                <clipPath id="cgWaterClip">
+                    <rect x="250" y="137"
+                        width="128" height="60" rx="9"/>
+                </clipPath>
+
+                <clipPath id="cgGenClip">
+                    <rect x="665" y="194"
+                        width="110" height="76" rx="8"/>
+                </clipPath>
+
+                <!-- EFEITO DE BRILHO ELÉTRICO -->
+
+                <filter id="cgGlow"
+                    x="-100%" y="-100%"
+                    width="300%" height="300%">
+
+                    <feGaussianBlur
+                        stdDeviation="3"
+                        result="b"/>
+
+                    <feMerge>
+                        <feMergeNode in="b"/>
+                        <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                </filter>
+
+                <filter id="cgSmokeBlur">
+                    <feGaussianBlur stdDeviation="3"/>
+                </filter>
+
+            </defs>
+
+
+            <!-- =================================
+                 GALPÃO INDUSTRIAL
+            ================================== -->
+
+            <g stroke="#A5B6CE"
+                stroke-width="5"
+                opacity=".26"
+                fill="none">
+
+                <path d="M49 368V105L412 34
+                         802 105V368
+                         M49 105H802
+                         M106 105V368
+                         M450 105V368
+                         M780 105V368"/>
+
+                <path d="M49 105L208 75
+                         450 105L412 34
+                         610 105L703 78
+                         802 105"/>
+
+                <path d="M106 108L145 148
+                         M780 108L742 148"/>
+            </g>
+
+            <!-- ILUMINAÇÃO INICIAL -->
+
+            <g fill="#FFF1C5" opacity=".7">
+
+                <rect x="168" y="102"
+                    width="45" height="5" rx="2"/>
+
+                <rect x="460" y="102"
+                    width="45" height="5" rx="2"/>
+
+                <rect x="688" y="102"
+                    width="45" height="5" rx="2"/>
+            </g>
+
+            <ellipse cx="500" cy="371"
+                rx="466" ry="11"
+                fill="#111A39" opacity=".45"/>
+
+            <path d="M34 363H970"
+                stroke="#8393B2"
+                stroke-width="2.5"/>
+
+
+            <!-- =================================
+                 ALIMENTAÇÃO DE BAGAÇO
+            ================================== -->
+
+            <g fill="url(#cgDark)"
+                stroke="#586B7B"
+                stroke-width="2">
+
+                <path d="M87 284H100
+                         L95 361H80Z
+                         M180 247H193
+                         L201 361H185Z"/>
+
+                <path d="M94 351L190 276
+                         V288L94 361Z"/>
+
+                <rect x="73" y="357"
+                    width="37" height="7" rx="2"/>
+
+                <rect x="175" y="357"
+                    width="37" height="7" rx="2"/>
+            </g>
+
+
+            <!-- ESTEIRA INCLINADA -->
+
+            <g transform="translate(55 280) rotate(-21)">
+
+                <rect width="185" height="19" rx="9"
+                    fill="url(#cgDark)"
+                    stroke="#A9B9C6"
+                    stroke-width="2"/>
+
+                <g clip-path="url(#cgFeedClip)">
+
+                    <path id="cgBeltLines"
+                        stroke="#B3C0C8"
+                        stroke-width="2"
+                        fill="none"/>
+                </g>
+
+                <circle cx="9" cy="9" r="6"
+                    fill="#879DAA"
+                    stroke="#405766"/>
+
+                <circle cx="176" cy="9" r="6"
+                    fill="#879DAA"
+                    stroke="#405766"/>
+
+                <path id="cgFeedLayer"
+                    fill="url(#cgBagasse)"/>
+
+                <g id="cgFibers"></g>
+            </g>
+
+
+            <!-- MOEGA DE BAGAÇO -->
+
+            <path d="M39 216H135L116 266H62Z"
+                fill="url(#cgSteel)"
+                stroke="#536877"
+                stroke-width="2.5"/>
+
+            <rect x="35" y="212"
+                width="104" height="8" rx="2"
+                fill="#B5C4CB"
+                stroke="#647886"/>
+
+            <path id="cgHopperPile"
+                d="M40 212L53 197
+                   68 201L83 187
+                   102 197L117 193
+                   134 212Z"
+                fill="url(#cgBagasse)"
+                stroke="#B09E77"/>
+
+            <rect x="69" y="263"
+                width="40" height="13" rx="3"
+                fill="url(#cgDark)"
+                stroke="#A3B5BF"/>
+
+            <!-- ENTRADA DA FORNALHA -->
+
+            <path d="M219 213L247 222
+                     V258L219 240Z"
+                fill="url(#cgSteel)"
+                stroke="#516676"
+                stroke-width="2"/>
+
+
+            <!-- =================================
+                 CALDEIRA INDUSTRIAL
+            ================================== -->
+
+            <!-- SUPORTES -->
+
+            <g fill="url(#cgDark)"
+                stroke="#4F6372"
+                stroke-width="2">
+
+                <path d="M235 313H254
+                         L249 357H226Z
+                         M375 313H393
+                         L402 357H382Z"/>
+
+                <rect x="217" y="353"
+                    width="48" height="8" rx="2"/>
+
+                <rect x="370" y="353"
+                    width="44" height="8" rx="2"/>
+            </g>
+
+            <!-- CORPO DA CALDEIRA -->
+
+            <rect x="224" y="112"
+                width="180" height="209" rx="13"
+                fill="url(#cgSteel)"
+                stroke="#526A7C"
+                stroke-width="3"/>
+
+            <rect x="218" y="106"
+                width="192" height="14" rx="3"
+                fill="#BAC9D3"
+                stroke="#617888"
+                stroke-width="2"/>
+
+            <path d="M230 208H398"
+                stroke="#4E6272"
+                stroke-width="7"/>
+
+            <path d="M231 208H398"
+                stroke="#C3D0D8"
+                stroke-width="2"/>
+
+
+            <!-- =================================
+                 CÂMARA DE ÁGUA
+            ================================== -->
+
+            <rect x="240" y="127"
+                width="148" height="79" rx="12"
+                fill="#4B6171"
+                stroke="#C6D3DA"
+                stroke-width="2"/>
+
+            <rect x="250" y="137"
+                width="128" height="60" rx="9"
+                fill="#203C50"/>
+
+            <g clip-path="url(#cgWaterClip)">
+
+                <rect id="cgWaterLevel"
+                    x="250" y="160"
+                    width="128" height="39"
+                    fill="url(#cgWater)"/>
+
+                <path id="cgWaterSurface"
+                    fill="none"
+                    stroke="#C3E9F3"
+                    stroke-width="2"/>
+
+                <g id="cgBoilerBubbles"></g>
+
+                <rect x="256" y="141"
+                    width="5" height="51" rx="2"
+                    fill="#FFFFFF"
+                    opacity=".16"/>
+            </g>
+
+
+            <!-- =================================
+                 CÂMARA DE COMBUSTÃO
+            ================================== -->
+
+            <rect x="237" y="210"
+                width="154" height="104" rx="10"
+                fill="#6B757B"
+                stroke="#BEC9D1"
+                stroke-width="2"/>
+
+            <rect x="246" y="217"
+                width="136" height="88" rx="8"
+                fill="#292C31"/>
+
+            <g clip-path="url(#cgFurnaceClip)">
+
+                <!-- BRILHO DO FOGO -->
+
+                <ellipse id="cgFireGlow"
+                    cx="314" cy="280"
+                    rx="85" ry="65"
+                    fill="url(#cgFurnaceGlow)"
+                    opacity="0"/>
+
+                <!-- REVESTIMENTO INTERNO -->
+
+                <g stroke="#56616A"
+                    stroke-width="3"
+                    opacity=".6">
+
+                    <path d="M246 239H382
+                             M246 260H382
+                             M246 281H382
+                             M277 217V239
+                             M337 217V239
+                             M301 239V260
+                             M360 239V260
+                             M270 260V281
+                             M331 260V281"/>
+                </g>
+
+                <!-- BAGAÇO NA FORNALHA -->
+
+                <path id="cgFuelBed"
+                    d="M246 294L263 287
+                       281 292L302 284
+                       320 289L343 284
+                       366 292L382 289
+                       V305H246Z"
+                    fill="url(#cgBagasse)"
+                    opacity=".25"/>
+
+                <g id="cgFlames"></g>
+
+                <g id="cgEmbers"></g>
+
+                <path d="M246 302H382"
+                    stroke="#85949E"
+                    stroke-width="5"/>
+            </g>
+
+
+            <!-- TUBOS DE CIRCULAÇÃO -->
+
+            <g stroke="#A1B6C2"
+                stroke-width="6"
+                fill="none">
+
+                <path d="M241 154H233V287H241
+                         M388 154H395V287H388"/>
+            </g>
+
+            <g id="cgHeatTubes"
+                stroke="#E2AA64"
+                stroke-width="3"
+                fill="none"
+                opacity="0">
+
+                <path d="M241 154H233V287H241
+                         M388 154H395V287H388"/>
+            </g>
+
+
+            <!-- =================================
+                 MANÔMETRO
+            ================================== -->
+
+            <circle cx="382" cy="116" r="14"
+                fill="#D7E0E6"
+                stroke="#4C6171"
+                stroke-width="2.5"/>
+
+            <path d="M374 117L376 110
+                     M382 106V109
+                     M390 110L392 117"
+                stroke="#6B7C88"
+                stroke-width="1.7"/>
+
+            <g id="cgPressureNeedle">
+
+                <path d="M382 116L374 119"
+                    stroke="#B24E36"
+                    stroke-width="2.3"
+                    stroke-linecap="round"/>
+
+                <circle cx="382" cy="116"
+                    r="2.5"
+                    fill="#4B5965"/>
+            </g>
+
+
+            <!-- =================================
+                 CHAMINÉ
+            ================================== -->
+
+            <path d="M247 106V57H281V106"
+                fill="url(#cgSteel)"
+                stroke="#566B7A"
+                stroke-width="2"/>
+
+            <rect x="241" y="51"
+                width="46" height="8" rx="3"
+                fill="#AEBFCB"
+                stroke="#516775"
+                stroke-width="1.5"/>
+
+            <path d="M249 72H279"
+                stroke="#536976"
+                stroke-width="4"/>
+
+            <g id="cgExhaust"></g>
+
+
+            <!-- =================================
+                 TUBULAÇÃO DE VAPOR
+            ================================== -->
+
+            <g fill="none"
+                stroke-linejoin="round">
+
+                <path d="M329 106V79H547V164"
+                    stroke="#344957"
+                    stroke-width="23"/>
+
+                <path d="M329 106V79H547V164"
+                    stroke="url(#cgSteel)"
+                    stroke-width="16"/>
+
+                <path id="cgSteamFlow"
+                    d="M329 106V79H547V164"
+                    stroke="#F0F7FA"
+                    stroke-width="6"
+                    stroke-dasharray="9 13"
+                    opacity="0"/>
+
+                <path d="M377 70V88
+                         M478 70V88
+                         M538 126H556"
+                    stroke="#D7E2E7"
+                    stroke-width="5"/>
+            </g>
+
+            <!-- VÁLVULA DE VAPOR -->
+
+            <g transform="translate(436 79)">
+
+                <path d="M-12 -9L12 9V-9L-12 9Z"
+                    fill="#7D98A9"
+                    stroke="#435969"
+                    stroke-width="2"/>
+
+                <path d="M0 -10V-20"
+                    stroke="#B4C6CF"
+                    stroke-width="3"/>
+
+                <ellipse cy="-22" rx="12" ry="4"
+                    fill="#B99856"
+                    stroke="#79683F"/>
+            </g>
+
+
+            <!-- =================================
+                 BASE DA TURBINA E DO GERADOR
+            ================================== -->
+
+            <rect x="467" y="334"
+                width="334" height="23" rx="4"
+                fill="url(#cgDark)"
+                stroke="#8FA4B4"
+                stroke-width="2"/>
+
+            <path d="M475 346H794"
+                stroke="#B3C3CE"
+                stroke-width="2"/>
+
+            <g fill="url(#cgSteel)"
+                stroke="#546B7B"
+                stroke-width="2">
+
+                <path d="M489 270H514
+                         L505 334H481Z"/>
+
+                <path d="M578 270H602
+                         L611 334H588Z"/>
+
+                <path d="M674 275H694
+                         L688 334H666Z"/>
+
+                <path d="M749 275H769
+                         L778 334H755Z"/>
+            </g>
+
+
+            <!-- =================================
+                 APROVEITAMENTO TÉRMICO
+            ================================== -->
+
+            <g fill="none"
+                stroke-linejoin="round">
+
+                <path d="M546 285V311H441V285"
+                    stroke="#344957"
+                    stroke-width="15"/>
+
+                <path d="M546 285V311H441V285"
+                    stroke="#A1B3BE"
+                    stroke-width="10"/>
+
+                <path id="cgProcessSteam"
+                    d="M546 285V311H441V285"
+                    stroke="#E8E2D4"
+                    stroke-width="4.5"
+                    stroke-dasharray="7 11"
+                    opacity="0"/>
+            </g>
+
+            <!-- TROCADOR DE CALOR -->
+
+            <rect x="419" y="245"
+                width="44" height="44" rx="5"
+                fill="url(#cgSteel)"
+                stroke="#526B7B"
+                stroke-width="2"/>
+
+            <rect x="426" y="252"
+                width="30" height="30" rx="3"
+                fill="#2F4656"/>
+
+            <path id="cgHeatExchange"
+                d="M432 258H450V264
+                   H432V270H450V276H432"
+                fill="none"
+                stroke="#BA9B6A"
+                stroke-width="3"/>
+
+
+            <!-- =================================
+                 EIXO DE TRANSMISSÃO
+            ================================== -->
+
+            <path d="M604 225H667"
+                stroke="#263D4F"
+                stroke-width="20"
+                stroke-linecap="round"/>
+
+            <path d="M604 225H667"
+                stroke="url(#cgSteel)"
+                stroke-width="13"/>
+
+            <path id="cgShaftMarks"
+                d="M606 225H664"
+                stroke="#E3EAF0"
+                stroke-width="5"
+                stroke-dasharray="4 10"/>
+
+            <rect x="624" y="209"
+                width="11" height="32" rx="3"
+                fill="url(#cgDark)"
+                stroke="#B6C7D3"
+                stroke-width="2"/>
+
+            <rect x="638" y="209"
+                width="11" height="32" rx="3"
+                fill="url(#cgDark)"
+                stroke="#B6C7D3"
+                stroke-width="2"/>
+
+
+            <!-- =================================
+                 TURBINA A VAPOR
+            ================================== -->
+
+            <rect x="518" y="154"
+                width="57" height="22" rx="5"
+                fill="url(#cgDark)"
+                stroke="#B4C5D0"
+                stroke-width="2"/>
+
+            <circle cx="547" cy="225" r="68"
+                fill="url(#cgSteel)"
+                stroke="#C6D5DF"
+                stroke-width="3"/>
+
+            <circle cx="547" cy="225" r="58"
+                fill="#263F51"
+                stroke="#617E93"
+                stroke-width="3"/>
+
+            <circle id="cgTurbineLight"
+                cx="547" cy="225" r="52"
+                fill="#A7D9ED"
+                opacity="0"/>
+
+            <!-- ROTOR DA TURBINA -->
+
+            <g transform="translate(547 225)">
+
+                <g id="cgTurbineRotor">
+
+                    <circle r="47"
+                        fill="url(#cgDark)"
+                        stroke="#C6D3DB"
+                        stroke-width="2"/>
+
+                    <g id="cgBlades"></g>
+
+                    <circle r="16"
+                        fill="url(#cgSteel)"
+                        stroke="#506A7C"
+                        stroke-width="3"/>
+
+                    <circle r="6"
+                        fill="#D8E2E6"
+                        stroke="#677B88"
+                        stroke-width="2"/>
+                </g>
+            </g>
+
+            <!-- PARAFUSOS DA CARCAÇA -->
+
+            <g fill="#D1DCE2"
+                stroke="#5A6D7E">
+
+                <circle cx="547" cy="163" r="3"/>
+                <circle cx="547" cy="287" r="3"/>
+                <circle cx="485" cy="225" r="3"/>
+                <circle cx="609" cy="225" r="3"/>
+                <circle cx="503" cy="181" r="3"/>
+                <circle cx="591" cy="181" r="3"/>
+                <circle cx="503" cy="269" r="3"/>
+                <circle cx="591" cy="269" r="3"/>
+            </g>
+
+
+            <!-- =================================
+                 GERADOR ELÉTRICO
+            ================================== -->
+
+            <rect x="653" y="180"
+                width="135" height="108" rx="12"
+                fill="url(#cgBlue)"
+                stroke="#8FA5C8"
+                stroke-width="2.5"/>
+
+            <rect x="646" y="196"
+                width="15" height="76" rx="5"
+                fill="url(#cgSteel)"
+                stroke="#536C82"
+                stroke-width="2"/>
+
+            <rect x="782" y="194"
+                width="13" height="80" rx="5"
+                fill="url(#cgSteel)"
+                stroke="#536C82"
+                stroke-width="2"/>
+
+            <!-- VISOR DO GERADOR -->
+
+            <rect x="665" y="194"
+                width="110" height="76" rx="8"
+                fill="#213548"
+                stroke="#7B95B4"
+                stroke-width="2"/>
+
+            <g clip-path="url(#cgGenClip)">
+
+                <!-- BOBINAS DE COBRE -->
+
+                <g id="cgCoils"
+                    fill="url(#cgCopper)"
+                    stroke="#F0BC82"
+                    stroke-width="1">
+
+                    <rect x="672" y="194"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="693" y="194"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="714" y="194"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="735" y="194"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="756" y="194"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="672" y="248"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="693" y="248"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="714" y="248"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="735" y="248"
+                        width="15" height="22" rx="4"/>
+
+                    <rect x="756" y="248"
+                        width="15" height="22" rx="4"/>
+                </g>
+
+                <!-- ROTOR INTERNO -->
+
+                <rect x="661" y="216"
+                    width="119" height="31" rx="7"
+                    fill="url(#cgSteel)"
+                    stroke="#8197A8"
+                    stroke-width="2"/>
+
+                <path id="cgGeneratorRotor"
+                    d="M665 222H779
+                       M665 232H779
+                       M665 241H779"
+                    stroke="#445B70"
+                    stroke-width="4"
+                    stroke-dasharray="11 9"/>
+
+                <!-- ENERGIA GERADA -->
+
+                <rect id="cgElectricGlow"
+                    x="665" y="194"
+                    width="110" height="76"
+                    fill="#FFE68A"
+                    opacity="0"/>
+            </g>
+
+            <path d="M666 279H773"
+                stroke="#849BC4"
+                stroke-width="3"/>
+
+            <rect x="696" y="163"
+                width="49" height="18" rx="4"
+                fill="url(#cgDark)"
+                stroke="#AABCC8"
+                stroke-width="2"/>
+
+            <circle cx="708" cy="172" r="3"
+                fill="#D3B975"/>
+
+            <circle id="cgGenLamp"
+                cx="732" cy="172" r="3.5"
+                fill="#778B91"/>
+
+
+            <!-- =================================
+                 PAINEL ELÉTRICO
+            ================================== -->
+
+            <rect x="799" y="289"
+                width="31" height="62" rx="3"
+                fill="#43586E"
+                stroke="#8FA7BB"
+                stroke-width="1.8"/>
+
+            <rect x="805" y="295"
+                width="19" height="14" rx="2"
+                fill="#253C47"/>
+
+            <path id="cgMeter"
+                d="M808 302H821"
+                stroke="#7D938E"
+                stroke-width="2"/>
+
+            <circle cx="807" cy="319" r="3"
+                fill="#CBB575"/>
+
+            <circle id="cgPanelLamp"
+                cx="820" cy="319" r="3"
+                fill="#758B88"/>
+
+            <path d="M806 333H823M806 339H823"
+                stroke="#A5B6C4"
+                stroke-width="2"/>
+
+
+            <!-- =================================
+                 TORRE DE TRANSMISSÃO
+            ================================== -->
+
+            <g fill="none"
+                stroke-linejoin="round">
+
+                <path d="M850 359L873 168
+                         888 93L903 168
+                         926 359
+                         M873 168H903
+                         M861 266H915
+                         M850 359H926"
+                    stroke="#53697B"
+                    stroke-width="10"/>
+
+                <path d="M850 359L873 168
+                         888 93L903 168
+                         926 359
+                         M873 168H903
+                         M861 266H915
+                         M850 359H926"
+                    stroke="#ADB ECA"
+                    stroke-width="5"/>
+
+                <!-- TRELIÇAS -->
+
+                <path d="M850 359L915 266
+                         864 240L908 214
+                         870 188L903 168
+                         M926 359L861 266
+                         912 240L868 214
+                         906 188L873 168
+                         M873 168L895 130
+                         881 130L903 168"
+                    stroke="#8FA5B6"
+                    stroke-width="3"/>
+
+                <!-- BRAÇOS DA TORRE -->
+
+                <path d="M845 154L888 135
+                         931 154H845Z
+                         M834 190L888 171
+                         942 190H834Z"
+                    stroke="#A5B8C7"
+                    stroke-width="4"/>
+
+                <!-- ISOLADORES -->
+
+                <path d="M854 154V168
+                         M922 154V168
+                         M842 190V204
+                         M934 190V204"
+                    stroke="#D3DCE1"
+                    stroke-width="5"
+                    stroke-dasharray="2 2"/>
+            </g>
+
+            <!-- BASES DA TORRE -->
+
+            <g fill="#718A9C"
+                stroke="#B4C5D0">
+
+                <rect x="840" y="355"
+                    width="24" height="8" rx="2"/>
+
+                <rect x="914" y="355"
+                    width="24" height="8" rx="2"/>
+            </g>
+
+
+            <!-- =================================
+                 REDE ELÉTRICA
+            ================================== -->
+
+            <g fill="none"
+                stroke="#182B4B"
+                stroke-width="4.5">
+
+                <path d="M720 163V129
+                         Q775 150 842 204"/>
+
+                <path d="M842 204
+                         Q895 241 977 193"/>
+
+                <path d="M854 168
+                         Q914 198 977 151"/>
+            </g>
+
+            <g fill="none"
+                stroke="#C0CEDB"
+                stroke-width="1.4">
+
+                <path d="M720 163V129
+                         Q775 150 842 204"/>
+
+                <path d="M842 204
+                         Q895 241 977 193"/>
+
+                <path d="M854 168
+                         Q914 198 977 151"/>
+            </g>
+
+
+            <!-- =================================
+                 FLUXO DE ENERGIA ELÉTRICA
+            ================================== -->
+
+            <g id="cgElectricLines"
+                opacity="0"
+                filter="url(#cgGlow)"
+                fill="none"
+                stroke="#FFE797"
+                stroke-linecap="round"
+                stroke-width="3.5"
+                stroke-dasharray="9 24">
+
+                <path d="M720 163V129
+                         Q775 150 842 204"/>
+
+                <path d="M842 204
+                         Q895 241 977 193"/>
+
+                <path d="M854 168
+                         Q914 198 977 151"/>
+            </g>
+
+
+            <!-- =================================
+                 ILUMINAÇÃO FINAL DO GALPÃO
+            ================================== -->
+
+            <g id="cgPoweredLights"
+                opacity="0"
+                filter="url(#cgGlow)"
+                fill="#FFF0AE">
+
+                <rect x="168" y="102"
+                    width="45" height="5" rx="2"/>
+
+                <rect x="460" y="102"
+                    width="45" height="5" rx="2"/>
+
+                <rect x="688" y="102"
+                    width="45" height="5" rx="2"/>
+            </g>
+
+        `;
+
+        scene.appendChild(plant);
+
+        // Corrigir a tonalidade metálica da torre.
+        const tower = plant.querySelector(
+            '[stroke="#ADB ECA"]'
+        );
+
+        if (tower) {
+            tower.setAttribute("stroke", "#ADBECA");
+        }
+
+
+        // =====================================
+        // FUNÇÕES AUXILIARES
+        // =====================================
+
+        const el = id =>
+            plant.querySelector("#" + id);
+
+        const attr = (id, key, value) =>
+            el(id).setAttribute(key, value);
+
+        const clamp = value =>
+            Math.max(0, Math.min(1, value));
+
+        const phase = (t, start, end) =>
+            clamp((t - start) / (end - start));
+
+        const pulse = (t, start, fadeIn, fadeOut, end) =>
+
+            phase(t, start, fadeIn) *
+
+            (1 - phase(t, fadeOut, end));
+
+
+        function setAttributes(element, attributes) {
+
+            for (
+                const [key, value]
+                of Object.entries(attributes)
+            ) {
+
+                element.setAttribute(key, value);
+            }
+        }
+
+
+        function make(parent, tag, attributes = {}) {
+
+            const element =
+                createSVGElement(tag, attributes);
+
+            parent.appendChild(element);
+
+            return element;
+        }
+
+
+        function animateFlow(id, t, amount, speed) {
+
+            attr(
+                id,
+                "opacity",
+                amount
+            );
+
+            attr(
+                id,
+                "stroke-dashoffset",
+                -t * speed
+            );
+        }
+
+
+        // =====================================
+        // CRIAR FIBRAS DE BAGAÇO
+        // =====================================
+
+        const fiberColors = [
+            "#D0BE94",
+            "#A58C5C",
+            "#B8A277",
+            "#E1D2AC"
+        ];
+
+        const fibers = Array.from(
+            { length: 65 },
+            (_, i) => make(
+                el("cgFibers"),
+                "path",
+                {
+                    d: `M-3 0h${4 + i % 5}`,
+
+                    stroke:
+                        fiberColors[i % fiberColors.length],
+
+                    "stroke-width": 2.3,
+
+                    "stroke-linecap": "round",
+
+                    opacity: 0
+                }
+            )
+        );
+
+
+        // =====================================
+        // CRIAR CHAMAS DA FORNALHA
+        // =====================================
+
+        const flames = Array.from(
+            { length: 9 },
+            (_, i) => {
+
+                const group =
+                    make(el("cgFlames"), "g");
+
+                const outer = make(
+                    group,
+                    "path",
+                    {
+                        fill: "url(#cgFire)"
+                    }
+                );
+
+                const inner = make(
+                    group,
+                    "path",
+                    {
+                        fill: "#FFF1A0",
+                        opacity: .85
+                    }
+                );
+
+                return {
+                    group,
+                    outer,
+                    inner,
+                    index: i
+                };
+            }
+        );
+
+
+        // =====================================
+        // PARTÍCULAS INCANDESCENTES
+        // =====================================
+
+        const embers = Array.from(
+            { length: 38 },
+            (_, i) => make(
+                el("cgEmbers"),
+                "circle",
+                {
+                    r: .7 + i % 3 * .35,
+
+                    fill: i % 2
+
+                        ? "#FFDA76"
+
+                        : "#F7A44F",
+
+                    opacity: 0
+                }
+            )
+        );
+
+
+        // =====================================
+        // BOLHAS DA ÁGUA AQUECIDA
+        // =====================================
+
+        const bubbles = Array.from(
+            { length: 36 },
+            (_, i) => make(
+                el("cgBoilerBubbles"),
+                "circle",
+                {
+                    r: 1.2 + i % 4 * .55,
+
+                    fill: "#D5F4FA",
+
+                    opacity: 0
+                }
+            )
+        );
+
+
+        // =====================================
+        // EXAUSTÃO DA CHAMINÉ
+        // =====================================
+
+        const exhaust = Array.from(
+            { length: 12 },
+            () => make(
+                el("cgExhaust"),
+                "ellipse",
+                {
+                    fill: "#BAC5CD",
+
+                    filter: "url(#cgSmokeBlur)",
+
+                    opacity: 0
+                }
+            )
+        );
+
+
+        // =====================================
+        // CONSTRUIR AS PÁS DA TURBINA
+        // =====================================
+
+        for (let i = 0; i < 12; i++) {
+
+            make(
+                el("cgBlades"),
+                "path",
+                {
+                    d: "M-5 -15Q-10 -28 -7 -44" +
+                       "L7 -43Q15 -26 6 -16Z",
+
+                    fill: "url(#cgSteel)",
+
+                    stroke: "#D0DCE3",
+
+                    "stroke-width": 1,
+
+                    transform: `rotate(${i * 30})`
+                }
+            );
+        }
+
+
+        // =====================================
+        // ANIMAÇÃO PRINCIPAL
+        // =====================================
+
+        await tween(
+            COGENERATION_DURATION,
+            progress => {
+
+                const t =
+                    progress *
+                    COGENERATION_DURATION / 1000;
+
+
+                // =============================
+                // CONTROLE DAS FASES
+                // =============================
+
+                const burning =
+                    pulse(t, .65, 1.35, 4.4, 5.12);
+
+                const steam =
+                    pulse(t, 1.65, 2.3, 4.65, 5.15);
+
+                const electric =
+                    ease(phase(t, 3.35, 4.15));
+
+
+                // =============================
+                // 1. MOVIMENTO DA ESTEIRA
+                // =============================
+
+                const front =
+                    Math.min(185, t * 155);
+
+                const tail = Math.min(
+
+                    185,
+
+                    Math.max(0, t - 1.2) * 155
+                );
+
+                let beltLines = "";
+
+                const beltOffset =
+
+                    Math.min(t, 2.4) * 105 % 13;
+
+                for (
+                    let x = -15 + beltOffset;
+                    x < 201;
+                    x += 13
+                ) {
+
+                    beltLines += `M${x} 1v17`;
+                }
+
+                attr(
+                    "cgBeltLines",
+                    "d",
+                    beltLines
+                );
+
+
+                // =============================
+                // 2. BAGAÇO SOBRE A ESTEIRA
+                // =============================
+
+                let layer = "";
+
+                if (front > tail) {
+
+                    layer = `M${tail} 0`;
+
+                    for (
+                        let x = tail;
+                        x < front;
+                        x += 6
+                    ) {
+
+                        const y =
+
+                            -7 -
+
+                            Math.sin(x * .63 + t * 8) * 2;
+
+                        layer += `L${x} ${y}`;
+                    }
+
+                    layer += `L${front} 0Z`;
+                }
+
+                attr(
+                    "cgFeedLayer",
+                    "d",
+                    layer
+                );
+
+
+                // =============================
+                // 3. ESVAZIAMENTO DA MOEGA
+                // =============================
+
+                const pile =
+
+                    1 - .94 *
+                    ease(phase(t, 0, 2.15));
+
+                attr(
+                    "cgHopperPile",
+                    "transform",
+
+                    `translate(0 ${212 * (1 - pile)}) ` +
+
+                    `scale(1 ${pile})`
+                );
+
+
+                // =============================
+                // 4. FIBRAS EM MOVIMENTO
+                // =============================
+
+                fibers.forEach((fiber, i) => {
+
+                    const x =
+
+                        (i * 21 + t * 155) % 184;
+
+                    const y =
+
+                        -2 - i % 6;
+
+                    const opacity =
+
+                        front > tail &&
+
+                        x >= tail &&
+
+                        x <= front
+
+                            ? 1
+
+                            : 0;
+
+                    setAttributes(fiber, {
+
+                        transform:
+
+                            `translate(${x} ${y}) ` +
+
+                            `rotate(${i % 5 * 12 - 24})`,
+
+                        opacity
+                    });
+                });
+
+
+                // =============================
+                // 5. COMBUSTÃO DO BAGAÇO
+                // =============================
+
+                attr(
+                    "cgFireGlow",
+                    "opacity",
+
+                    burning *
+
+                    (.85 + .15 * Math.sin(t * 13))
+                );
+
+                attr(
+                    "cgFuelBed",
+                    "opacity",
+
+                    .25 +
+
+                    .65 *
+
+                    ease(phase(t, .45, 1.75)) *
+
+                    (1 - ease(phase(t, 3.9, 5.15)))
+                );
+
+
+                // =============================
+                // 6. MOVIMENTO DAS CHAMAS
+                // =============================
+
+                flames.forEach(
+                    ({ group, outer, inner, index }) => {
+
+                        const x =
+
+                            253 + index * 15;
+
+                        const height =
+
+                            (
+                                27 +
+
+                                index % 3 * 11 +
+
+                                Math.sin(
+                                    t * 16 + index * 1.7
+                                ) * 10
+                            ) * burning;
+
+                        const bend =
+
+                            Math.sin(
+                                t * 12 + index * 2.1
+                            ) * 8;
+
+                        setAttributes(group, {
+
+                            transform:
+                                `translate(${x} 298)`,
+
+                            opacity: burning
+                        });
+
+                        outer.setAttribute(
+                            "d",
+
+                            `M-10 0
+                             Q-16 ${-height * .35}
+                               -5 ${-height * .58}
+
+                             Q${bend - 7} ${-height * .8}
+                               ${bend} ${-height}
+
+                             Q${bend + 6} ${-height * .62}
+                               9 ${-height * .35}
+
+                             Q16 -8 10 0Z`
+                        );
+
+                        inner.setAttribute(
+                            "d",
+
+                            `M-5 0
+
+                             Q-8 ${-height * .3}
+                               1 ${-height * .65}
+
+                             Q11 ${-height * .25}
+                               4 0Z`
+                        );
+                    }
+                );
+
+
+                // =============================
+                // 7. PARTÍCULAS INCANDESCENTES
+                // =============================
+
+                embers.forEach((ember, i) => {
+
+                    const p =
+
+                        (t * 1.8 + i / 38) % 1;
+
+                    setAttributes(ember, {
+
+                        cx:
+
+                            253 +
+
+                            (i * 31) % 123 +
+
+                            Math.sin(t * 7 + i) * 3,
+
+                        cy:
+
+                            299 - p * 71,
+
+                        opacity:
+
+                            burning *
+
+                            Math.sin(Math.PI * p) * .75
+                    });
+                });
+
+
+                // =============================
+                // 8. EXAUSTÃO DA CALDEIRA
+                // =============================
+
+                exhaust.forEach((cloud, i) => {
+
+                    const p =
+
+                        (t * .9 + i / 12) % 1;
+
+                    setAttributes(cloud, {
+
+                        cx:
+
+                            264 +
+
+                            p * 38 +
+
+                            Math.sin(i * 2 + p * 5) * 4,
+
+                        cy:
+
+                            49 - p * 37,
+
+                        rx:
+
+                            4 + p * 14,
+
+                        ry:
+
+                            3 + p * 9,
+
+                        opacity:
+
+                            burning *
+
+                            Math.sin(Math.PI * p) * .3
+                    });
+                });
+
+
+                // =============================
+                // 9. AQUECIMENTO DA ÁGUA
+                // =============================
+
+                const boiling =
+
+                    pulse(t, 1.05, 1.8, 4.55, 5.15);
+
+                const waterY =
+
+                    160 +
+
+                    3 * ease(phase(t, 1.8, 4.9));
+
+                attr(
+                    "cgWaterLevel",
+                    "y",
+                    waterY
+                );
+
+                const wave =
+
+                    Math.sin(t * 12) *
+
+                    boiling * 2;
+
+                attr(
+                    "cgWaterSurface",
+                    "d",
+
+                    `M250 ${waterY}
+
+                     Q282 ${waterY + wave}
+                     314 ${waterY}
+
+                     T378 ${waterY}`
+                );
+
+
+                // =============================
+                // 10. ÁGUA EM EBULIÇÃO
+                // =============================
+
+                bubbles.forEach((bubble, i) => {
+
+                    const p =
+
+                        (t * 1.75 + i / 36) % 1;
+
+                    setAttributes(bubble, {
+
+                        cx:
+
+                            255 +
+
+                            (i * 31) % 118 +
+
+                            Math.sin(t * 5 + i) * 1.7,
+
+                        cy:
+
+                            195 -
+
+                            p * (195 - waterY),
+
+                        opacity:
+
+                            boiling *
+
+                            Math.sin(Math.PI * p) * .85
+                    });
+                });
+
+                attr(
+                    "cgHeatTubes",
+                    "opacity",
+                    boiling * .9
+                );
+
+
+                // =============================
+                // 11. PRESSÃO DA CALDEIRA
+                // =============================
+
+                const pressure =
+
+                    ease(phase(t, 1, 2.3)) * 130;
+
+                attr(
+                    "cgPressureNeedle",
+                    "transform",
+                    `rotate(${pressure} 382 116)`
+                );
+
+
+                // =============================
+                // 12. VAPOR PARA A TURBINA
+                // =============================
+
+                animateFlow(
+                    "cgSteamFlow",
+                    t,
+                    steam,
+                    135
+                );
+
+
+                // =============================
+                // 13. ROTAÇÃO DA TURBINA
+                // =============================
+
+                const dt =
+
+                    Math.max(0, t - 2.1);
+
+                const angle =
+
+                    dt < 1.15
+
+                        ? 310 * dt * dt
+
+                        : 310 * 1.15 * 1.15 +
+
+                          (dt - 1.15) * 713;
+
+                attr(
+                    "cgTurbineRotor",
+                    "transform",
+                    `rotate(${angle})`
+                );
+
+                attr(
+                    "cgTurbineLight",
+                    "opacity",
+                    steam * .2
+                );
+
+
+                // =============================
+                // 14. EIXO E ROTOR DO GERADOR
+                // =============================
+
+                attr(
+                    "cgShaftMarks",
+                    "stroke-dashoffset",
+                    -angle * .075
+                );
+
+                attr(
+                    "cgGeneratorRotor",
+                    "stroke-dashoffset",
+                    -angle * .095
+                );
+
+
+                // =============================
+                // 15. APROVEITAMENTO DO VAPOR
+                // =============================
+
+                const process =
+
+                    pulse(t, 2.8, 3.3, 4.85, 5.2);
+
+                animateFlow(
+                    "cgProcessSteam",
+                    t,
+                    process,
+                    100
+                );
+
+                attr(
+                    "cgHeatExchange",
+                    "stroke",
+
+                    process > .1
+
+                        ? "#EFD09A"
+
+                        : "#BA9B6A"
+                );
+
+
+                // =============================
+                // 16. GERAÇÃO DE ELETRICIDADE
+                // =============================
+
+                attr(
+                    "cgElectricGlow",
+                    "opacity",
+
+                    electric *
+
+                    (.09 + .05 * Math.sin(t * 21))
+                );
+
+                attr(
+                    "cgGenLamp",
+                    "fill",
+
+                    electric > .1
+
+                        ? "#A2F1B4"
+
+                        : "#778B91"
+                );
+
+                attr(
+                    "cgPanelLamp",
+                    "fill",
+
+                    electric > .2
+
+                        ? "#8DE8A9"
+
+                        : "#758B88"
+                );
+
+                attr(
+                    "cgMeter",
+                    "stroke",
+
+                    electric > .1
+
+                        ? "#9BE4BC"
+
+                        : "#7D938E"
+                );
+
+
+                // =============================
+                // 17. DISTRIBUIÇÃO DE ENERGIA
+                // =============================
+
+                attr(
+                    "cgElectricLines",
+                    "opacity",
+
+                    electric *
+
+                    (.87 + .13 * Math.sin(t * 13))
+                );
+
+                attr(
+                    "cgElectricLines",
+                    "stroke-dashoffset",
+
+                    -Math.max(0, t - 3.35) * 190
+                );
+
+
+                // =============================
+                // 18. ILUMINAÇÃO DO GALPÃO
+                // =============================
+
+                attr(
+                    "cgPoweredLights",
+                    "opacity",
+
+                    ease(phase(t, 4.05, 4.75)) * .9
+                );
+
+
+                // =============================
+                // 19. DESAPARECIMENTO SUAVE
+                // =============================
+
+                plant.setAttribute(
+                    "opacity",
+
+                    1 - ease(phase(t, 5.05, 5.3))
+                );
+            }
+        );
+
+    } finally {
+
+        // REMOVER TODO O CENÁRIO TEMPORÁRIO
+
+        plant.remove();
+
+        hideVehicles();
+
+        stage.classList.remove("working");
+    }
+}
+
+
+// =========================================
 // 12. SORTEIO E COMEMORAÇÃO
 // =========================================
 
@@ -6398,7 +11265,7 @@ function celebrate() {
 // =========================================
 
 function getCurrentAnimation() {
-    return state.winners.length % 8;
+    return state.winners.length % 11;
 }
 
 
@@ -6668,8 +11535,54 @@ async function draw() {
                 CRYSTALLIZATION_DURATION
             );
 
-            finishDraw(chosen);
-        }
+    finishDraw(chosen);
+
+// =================================
+// 9ª ANIMAÇÃO: SECAGEM E ENSACAMENTO
+// =================================
+
+
+} else if (animation === 8) {
+
+    await runTogether(
+        dryAndBagSugar,
+        people,
+        DRYING_DURATION
+    );
+
+    finishDraw(chosen);
+
+// =================================
+// 10ª ANIMAÇÃO: FERMENTAÇÃO E DESTILAÇÃO
+// =================================
+
+
+} else if (animation === 9) {
+
+    await runTogether(
+        fermentAndDistill,
+        people,
+        ETHANOL_DURATION
+    );
+
+    finishDraw(chosen);
+
+// =================================
+// 11ª ANIMAÇÃO: COGERAÇÃO DE ENERGIA
+// =================================
+
+} else if (animation === 10) {
+
+    await runTogether(
+        generateEnergy,
+        people,
+        COGENERATION_DURATION
+    );
+
+    finishDraw(chosen);
+}
+
+
 
     } catch (error) {
 
@@ -6728,7 +11641,7 @@ function restoreScene() {
 
 
     const last =
-        (state.winners.length - 1) % 8;
+        (state.winners.length - 1) % 11;
 
 
     setField(
