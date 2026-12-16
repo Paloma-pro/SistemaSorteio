@@ -1,14 +1,12 @@
 
 <div align="center">
 
-  <img src="./Logo.png" alt="Usina Ester" width="180">
-
   <h1>🌱 Central de Sorteios | Usina Ester</h1>
 
   <p><strong>Tecnologia, transparência e celebração de pessoas.</strong></p>
 
   <p>
-    Sistema de sorteios desenvolvido para eventos internos da Usina Ester,
+    Sistema de sorteios desenvolvido para eventos internos da empresa,
     com uma experiência visual inspirada no ciclo da cana-de-açúcar.
   </p>
 
@@ -126,6 +124,8 @@ ocultados para proporcionar uma experiência visual mais limpa e imersiva.
 | SVG | Desenvolvimento das animações |
 | Web Crypto API | Geração de números aleatórios |
 | LocalStorage | Persistência local dos dados |
+| Node.js | Ambiente de execução dos testes automatizados |
+| Cypress | Automação de testes funcionais e end-to-end |
 
 A aplicação funciona diretamente no navegador, sem necessidade de
 frameworks, banco de dados externo ou servidor backend.
@@ -138,10 +138,16 @@ frameworks, banco de dados externo ou servidor backend.
 📦 Central de Sorteios
 │
 ├── 📄 index.html
+├── 📄 .gitignore
 ├── 🎨 style.css
 ├── ⚙️ script.js
-├── 🖼️ Logo.png
-└── 📖 README.md
+├── 📖 README.md
+│
+└── 📁 tests
+    └── 🧪 Cypress
+    └── ⚙️ package.json
+    └── 🔒 package-lock.js
+    └── ⚙️ cypress.config.js
 ```
 
 | Arquivo | Responsabilidade |
@@ -149,8 +155,18 @@ frameworks, banco de dados externo ou servidor backend.
 | `index.html` | Estrutura e componentes da interface |
 | `style.css` | Identidade visual e layout responsivo |
 | `script.js` | Lógica do sorteio, animações e gerenciamento de dados |
-| `Logo.png` | Logotipo da Usina Ester |
+| `.gitignore` | Define os arquivos e diretórios ignorados pelo Git |
 | `README.md` | Documentação do projeto |
+
+## Ambiente de Testes
+
+| Arquivo ou diretório | Responsabilidade |
+|---|---|
+| `tests/` | Ambiente independente de testes automatizados |
+| `Cypress/` | Cenários e arquivos de suporte dos testes |
+| `package.json` | Gerenciamento das dependências de testes |
+| `package-lock.json` | Registro das versões das dependências instaladas |
+| `cypress.config.js` | Configuração de execução do Cypress |
 
 ---
 
@@ -333,6 +349,62 @@ navegador, perfil e endereço da aplicação.
 
 ---
 
+## Testes Automatizados
+
+O projeto possui um ambiente independente de testes automatizados, 
+desenvolvido utilizando o framework Cypress.
+
+O objetivo é validar o funcionamento da aplicação, identificar
+possíveis regressões e verificar a integridade das regras de negócio
+
+## Cenários de validação
+
+- Cadastro e importação de participantes;
+- Controle de duplicidades;
+- Cadastro de prêmios;
+- Sorteio individual;
+- Sorteio em lote;
+- Prevenção de ganhadores repetidos;
+- Atualização do estoque de prêmios;
+- Persistência dos dados;
+- Reinicialização dos sorteios;
+- Exportação dos resultados.
+
+### Instalação das dependências
+
+Acesse o diretório responsável pelos testes:
+
+```bash
+cd tests
+```
+
+Instale as dependências:
+
+```bash
+npm install
+```
+
+### Executar testes no modo interativo
+
+```bash
+npx cypress open
+```
+
+### Executar testes pelo terminal
+
+```bash
+npx cypress run
+```
+
+> A aplicação principal deve estar em execução no endereço
+> configurado no Cypress antes de iniciar os testes.
+
+O ambiente de testes é separado da aplicação principal,
+permitindo que o sistema funcione normalmente sem a necessidade
+de instalação do Node.js ou das dependências do Cypress.
+
+---
+
 ## 🔐 Privacidade e segurança
 
 - Controle de duplicidades por matrícula;
@@ -366,4 +438,3 @@ interatividade e valorização dos colaboradores.
   <p><strong>Central de Sorteios • Uso interno</strong></p>
 
 </div>
-'q  
