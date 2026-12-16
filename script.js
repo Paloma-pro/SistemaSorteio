@@ -74,6 +74,16 @@ const UNLOAD_DURATION = 5300;
 
 let busy = false;
 
+let activeDrawQuantity = 1;
+
+let batchView = null;
+
+let batchPlayback = null;
+
+let batchAnimationSignal = null;
+
+const BATCH_FADE_MS = 350;
+
 let presentationMode = false;
 
 let presentationChanging = false;
@@ -85,7 +95,9 @@ let enteredFullscreen = false;
 
 let state = {
     people: [],
-    winners: []
+    winners: [],
+    prizes: [],
+    rounds: 0
 };
 
 let plants = [];
@@ -105,8 +117,51 @@ const reducedMotion = () =>
     matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 
-const pause = ms =>
-    sleep(reducedMotion() ? 0 : ms);
+function pause(ms) {
+
+    const duration =
+        reducedMotion() ? 0 : ms;
+
+    const signal = batchAnimationSignal;
+
+    if (!signal) return sleep(duration);
+
+    return new Promise((resolve, reject) => {
+
+        if (signal.aborted) {
+
+            reject(signal.reason);
+
+            return;
+        }
+
+        const timer = setTimeout(() => {
+
+            signal.removeEventListener(
+                "abort",
+                onAbort
+            );
+
+            resolve();
+
+        }, duration);
+
+
+        function onAbort() {
+
+            clearTimeout(timer);
+
+            reject(signal.reason);
+        }
+
+
+        signal.addEventListener(
+            "abort",
+            onAbort,
+            { once: true }
+        );
+    });
+}
 
 
 function createSVGElement(tag, attrs = {}) {
@@ -126,48 +181,93 @@ function createSVGElement(tag, attrs = {}) {
 
 function tween(duration, update) {
 
+    const signal = batchAnimationSignal;
+
     return new Promise((resolve, reject) => {
 
         if (reducedMotion()) duration = 0;
 
+        if (signal?.aborted) {
+
+            reject(signal.reason);
+
+            return;
+        }
+
         let start;
+
+        let frameId;
+
+
+        function cleanup() {
+
+            signal?.removeEventListener(
+                "abort",
+                onAbort
+            );
+        }
+
+
+        function onAbort() {
+
+            cancelAnimationFrame(frameId);
+
+            cleanup();
+
+            reject(signal.reason);
+        }
+
+
+        signal?.addEventListener(
+            "abort",
+            onAbort,
+            { once: true }
+        );
+
 
         function frame(time) {
 
             try {
 
-                if (start === undefined) start = time;
+                if (start === undefined) {
+
+                    start = time;
+                }
 
                 const p = duration === 0
 
                     ? 1
 
-                    : Math.min((time - start) / duration, 1);
+                    : Math.min(
+                        (time - start) / duration,
+                        1
+                    );
 
                 update(p);
 
                 if (p < 1) {
 
-                    requestAnimationFrame(frame);
+                    frameId =
+                        requestAnimationFrame(frame);
 
                 } else {
 
-                    resolve();
+                    cleanup();
 
+                    resolve();
                 }
 
             } catch (error) {
 
+                cleanup();
+
                 reject(error);
-
             }
-
         }
 
-        requestAnimationFrame(frame);
-
+        frameId =
+            requestAnimationFrame(frame);
     });
-
 }
 
 
@@ -194,7 +294,34 @@ function load() {
 
             state.people = saved.people;
 
-            state.winners = saved.winners;
+            // Recuperar os ganhadores existentes.
+// Resultados antigos serão considerados rodadas individuais.
+
+state.winners = saved.winners.map((person, index) => ({
+    ...person,
+
+    round:
+        Number.isSafeInteger(person.round) &&
+        person.round > 0
+
+            ? person.round
+
+            : index + 1
+}));
+
+// Recuperar os prêmios cadastrados.
+
+state.prizes = Array.isArray(saved.prizes)
+    ? saved.prizes
+    : [];
+
+// Identificar a última rodada registrada.
+
+state.rounds = state.winners.reduce(
+    (maximum, person) =>
+        Math.max(maximum, person.round),
+    0
+);
 
         }
 
@@ -287,6 +414,31 @@ function entry(person, index) {
 
     details.append(name, registration);
 
+    if (person.sector) {
+
+    const sector =
+        document.createElement("small");
+
+    sector.className = "entry-sector";
+
+    sector.textContent =
+        "Setor: " + person.sector;
+
+    details.appendChild(sector);
+}
+
+    if (person.prizeName) {
+
+    const prize = document.createElement("small");
+
+    prize.className = "entry-prize";
+
+    prize.textContent =
+        "Prêmio: " + person.prizeName;
+
+    details.appendChild(prize);
+}
+
     element.append(number, details);
 
     return element;
@@ -312,6 +464,8 @@ function emptyMessage(text) {
 // =========================================
 
 function render() {
+
+    $("stage").classList.toggle("sorteio-em-andamento", busy);
 
     const people = available();
 
@@ -367,7 +521,7 @@ function render() {
 
     $("export").disabled =
         busy || !state.winners.length;
-
+        renderPrizes();
 
     // HISTÓRICO
 
@@ -408,7 +562,7 @@ function render() {
 
     const filtered = people.filter(p =>
 
-        (p.name + " " + p.id)
+        (p.name + " " + p.id + " " + (p.sector || ""))
 
             .toLocaleLowerCase("pt-BR")
 
@@ -533,13 +687,17 @@ function add(text) {
 
     if (busy) return;
 
-
-    const existing = new Set(
-        state.people.map(p => p.id)
+    const people = state.people.map(
+        person => ({ ...person })
     );
 
+    const existing = new Map(
+        people.map(person => [person.id, person])
+    );
 
     let added = 0;
+
+    let updated = 0;
 
     let duplicates = 0;
 
@@ -553,84 +711,171 @@ function add(text) {
         if (!line.trim()) continue;
 
 
-        const separator = line.includes("\t")
+        // IDENTIFICAR O SEPARADOR
 
-            ? "\t"
+        const candidates = ["\t", ";", ","].map(
+            separator => parseLine(line, separator)
+        );
 
-            : line.includes(";")
-
-                ? ";"
-
-                : ",";
+        const parts = candidates.find(
+            fields => fields.length > 1
+        ) || [];
 
 
-        const parts = parseLine(line, separator);
+        // MATRÍCULA, NOME E SETOR
 
-        const [id, name] = parts;
+        const [id, name, sector = ""] = parts;
 
 
         // IGNORAR CABEÇALHO
 
+        const header = (id || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[.\s]/g, "")
+            .toLowerCase();
+
         if (
 
-            /^(matr[ií]cula|registro|codigo|código)$/i.test(id || "") &&
+            /^(matricula|registro|codigo|cod|id)$/.test(header) &&
 
-            /nome/i.test(name || "")
+            /^nome\b/i.test(name || "")
 
         ) {
 
             continue;
-
         }
 
 
         // VALIDAR DADOS
 
-        if (!id || !name || parts.length !== 2) {
+        if (
+
+            !id ||
+
+            !name ||
+
+            (parts.length !== 2 &&
+             parts.length !== 3)
+
+        ) {
 
             invalid++;
 
             continue;
-
         }
 
 
-        // EVITAR DUPLICIDADES
+        // ATUALIZAR PARTICIPANTES EXISTENTES
 
         if (existing.has(id)) {
 
-            duplicates++;
+            const person = existing.get(id);
+
+            if (
+                sector &&
+                person.sector !== sector
+            ) {
+
+                person.sector = sector;
+
+                updated++;
+
+            } else {
+
+                duplicates++;
+            }
 
             continue;
-
         }
 
 
-        existing.add(id);
+        // CADASTRAR NOVO PARTICIPANTE
 
-        state.people.push({ id, name });
+        const person = {
+
+            id,
+
+            name,
+
+            sector
+        };
+
+        people.push(person);
+
+        existing.set(id, person);
 
         added++;
-
     }
 
+
+    // COMPLETAR SETOR DOS GANHADORES ANTIGOS
+
+    let completed = 0;
+
+    const winners = state.winners.map(person => {
+
+        const sector =
+            existing.get(person.id)?.sector;
+
+        if (!person.sector && sector) {
+
+            completed++;
+
+            return {
+
+                ...person,
+
+                sector
+            };
+        }
+
+        return person;
+    });
+
+
+    // SALVAR SEM PERDER OS DADOS EXISTENTES
+
+    if (added || updated || completed) {
+
+        const saved = commitState({
+
+            ...state,
+
+            people,
+
+            winners
+        });
+
+        if (!saved) {
+
+            $("notice").textContent =
+                "Não foi possível salvar os participantes.";
+
+            return;
+        }
+
+        if (completed) restoreScene();
+
+        $("source").value = "";
+    }
+
+
+    // RESULTADO DA IMPORTAÇÃO
 
     $("notice").textContent =
 
         `${added} adicionado(s) • ` +
 
+        `${updated} setor(es) atualizado(s) • ` +
+
+        `${completed} ganhador(es) complementado(s) • ` +
+
         `${duplicates} repetido(s) • ` +
 
         `${invalid} inválido(s).`;
 
-
-    save();
-
     render();
-
-
-    if (added) $("source").value = "";
-
 }
 
 
@@ -11194,12 +11439,63 @@ async function generateEnergy() {
 // 12. SORTEIO E COMEMORAÇÃO
 // =========================================
 
-function show(person) {
-    $("ticket").textContent =
-        "Matrícula " + person.id;
+function fitSingleName() {
 
-    $("winner").textContent =
-        person.name;
+    const winner = $("winner");
+
+    if (
+        winner.classList.contains("batch-winners")
+    ) return;
+
+    winner.style.removeProperty("font-size");
+
+    if (
+        !document.body.classList.contains("presentation")
+    ) return;
+
+    let size = parseFloat(
+        getComputedStyle(winner).fontSize
+    );
+
+    while (
+
+        winner.clientHeight > 0 &&
+
+        winner.scrollHeight > winner.clientHeight &&
+
+        size > 22
+
+    ) {
+
+        size--;
+
+        winner.style.fontSize = size + "px";
+    }
+}
+
+window.addEventListener(
+    "resize",
+    fitSingleName
+);
+
+
+function show(person) {
+
+    $("ticket").textContent =
+
+        "Matrícula " + person.id +
+
+        (
+            person.sector
+
+                ? " • Setor: " + person.sector
+
+                : ""
+        );
+
+    $("winner").textContent = person.name;
+
+    fitSingleName();
 }
 
 
@@ -11208,28 +11504,59 @@ function show(person) {
 // =========================================
 
 async function animateNames(people, duration) {
+
     const start = performance.now();
 
-    while (true) {
-        const elapsed =
-            performance.now() - start;
+    const quantity = activeDrawQuantity;
 
-        if (elapsed >= duration) {
-            break;
+    while (performance.now() - start < duration) {
+
+        const elapsed = performance.now() - start;
+
+        const progress = elapsed / duration;
+
+        if (quantity === 1) {
+
+            // SORTEIO INDIVIDUAL
+
+            show(
+                people[random(people.length)]
+            );
+
+        } else {
+
+            // SORTEIO EM LOTE
+
+            const preview =
+                sampleBatch(people, quantity);
+
+            $("ticket").textContent =
+                quantity + " PARTICIPANTES";
+
+            showBatch(
+                preview,
+                0,
+                "rolling"
+            );
         }
 
-        show(
-            people[random(people.length)]
-        );
+        // VELOCIDADE DOS NOMES
+        // Começa em 300 ms e termina próximo de 800 ms.
 
         const delay =
-            55 +
-            Math.pow(elapsed / duration, 2.5) * 300;
+            300 + Math.pow(progress, 2) * 500;
 
         await sleep(
+
             Math.min(
+
                 delay,
-                Math.max(0, duration - elapsed)
+
+                Math.max(
+                    0,
+                    duration -
+                    (performance.now() - start)
+                )
             )
         );
     }
@@ -11264,46 +11591,1606 @@ function celebrate() {
 // 3 = Pesagem e coleta de amostra
 // =========================================
 
-function getCurrentAnimation() {
-    return state.winners.length % 11;
+// 
+
+
+// =========================================
+// GERENCIAMENTO DE PRÊMIOS
+// =========================================
+
+function prizeKey(name) {
+    return name
+        .trim()
+        .normalize("NFC")
+        .replace(/\s+/g, " ")
+        .toLocaleLowerCase("pt-BR");
+}
+
+
+function createPrizeId() {
+
+    const values = crypto.getRandomValues(
+        new Uint32Array(4)
+    );
+
+    return "premio-" + Array.from(
+        values,
+        value => value.toString(16).padStart(8, "0")
+    ).join("");
+}
+
+
+// Quantidade de unidades já sorteadas.
+
+function prizeUsed(prizeId) {
+
+    return state.winners.filter(
+        winner => winner.prizeId === prizeId
+    ).length;
+}
+
+
+// O estoque é calculado a partir dos ganhadores.
+// Não existem dois controles independentes de saldo.
+
+function prizeRemaining(prize) {
+
+    return prize.quantity - prizeUsed(prize.id);
+}
+
+
+function totalPrizesRemaining() {
+
+    return state.prizes.reduce(
+        (total, prize) => total + prizeRemaining(prize),
+        0
+    );
 }
 
 
 // =========================================
-// FINALIZAR SORTEIO
+// SALVAR ALTERAÇÕES COM SEGURANÇA
 // =========================================
 
-function finishDraw(person) {
+function commitState(nextState) {
 
-state.winners.push({
-    id: person.id,
-    name: person.name,
-    drawNumber: person.drawNumber,
-    time: new Date().toISOString()
-});
+    const previousState = state;
 
-    const saved = save();
+    state = nextState;
 
-    show(person);
-
-    $("status").textContent =
-        "PARABÉNS, VOCÊ GANHOU!";
-
-    $("hint").textContent = available().length
-        ? "Mais uma conquista para celebrar."
-        : "Todos os participantes foram sorteados!";
-
-    if (!saved) {
-        $("hint").textContent +=
-            " Atenção: resultado não salvo no navegador.";
+    if (save()) {
+        return true;
     }
 
-    $("announcement").textContent =
-        `Ganhador: ${person.name}, matrícula ${person.id}`;
+    // Se não conseguir salvar, desfaz a alteração.
 
-    celebrate();
+    state = previousState;
+
+    return false;
+}
+
+
+// =========================================
+// VALIDAR QUANTIDADE CADASTRADA
+// =========================================
+
+function parsePrizeQuantity(value) {
+
+    const text = String(value).trim();
+
+    if (!/^\d+$/.test(text)) {
+        return null;
+    }
+
+    const quantity = Number(text);
+
+    return Number.isSafeInteger(quantity) &&
+        quantity > 0
+
+            ? quantity
+
+            : null;
+}
+
+
+// =========================================
+// ADICIONAR PRÊMIOS
+// =========================================
+
+function addPrizes(text) {
+
+    if (busy) return;
+
+    const nextPrizes = state.prizes.slice();
+
+    const existing = new Set(
+        nextPrizes.map(prize => prizeKey(prize.name))
+    );
+
+    let added = 0;
+    let duplicates = 0;
+    let invalid = 0;
+    let units = 0;
+
+    const lines = text
+        .replace(/^\uFEFF/, "")
+        .split(/\r?\n/);
+
+    for (const line of lines) {
+
+        if (!line.trim()) continue;
+
+        // Identificar separador do Excel ou CSV.
+
+        const separator = line.includes("\t")
+
+            ? "\t"
+
+            : line.includes(";")
+
+                ? ";"
+
+                : ",";
+
+        const parts = parseLine(line, separator);
+
+        const [rawName, rawQuantity] = parts;
+
+        // Ignorar cabeçalho.
+
+        if (
+            /^(pr[eê]mio|item|produto)$/i.test(
+                rawName || ""
+            ) &&
+            /^(quantidade|qtd|qtde)$/i.test(
+                rawQuantity || ""
+            )
+        ) {
+            continue;
+        }
+
+        const name = (rawName || "")
+            .trim()
+            .replace(/\s+/g, " ");
+
+        const quantity =
+            parsePrizeQuantity(rawQuantity);
+
+        if (
+            parts.length !== 2 ||
+            !name ||
+            quantity === null
+        ) {
+
+            invalid++;
+            continue;
+        }
+
+        const key = prizeKey(name);
+
+        // Evitar cadastrar o mesmo prêmio duas vezes.
+
+        if (existing.has(key)) {
+
+            duplicates++;
+            continue;
+        }
+
+        existing.add(key);
+
+        nextPrizes.push({
+            id: createPrizeId(),
+            name,
+            quantity
+        });
+
+        added++;
+        units += quantity;
+    }
+
+    if (added) {
+
+        const saved = commitState({
+            ...state,
+            prizes: nextPrizes
+        });
+
+        if (!saved) {
+
+            $("prizeNotice").textContent =
+                "Não foi possível salvar os prêmios.";
+
+            return;
+        }
+
+        $("prizeSource").value = "";
+    }
+
+    $("prizeNotice").textContent =
+
+        `${added} prêmio(s) cadastrado(s) • ` +
+
+        `${units} unidade(s) • ` +
+
+        `${duplicates} repetido(s) • ` +
+
+        `${invalid} inválido(s).`;
 
     render();
+}
+
+
+// =========================================
+// IMPORTAR ARQUIVO DE PRÊMIOS
+// =========================================
+
+async function importPrizeFile(event) {
+
+    const file = event.target.files[0];
+
+    if (!file || busy) {
+
+        event.target.value = "";
+        return;
+    }
+
+    try {
+
+        let text = await file.text();
+
+        if (text.includes("\uFFFD")) {
+
+            text = new TextDecoder(
+                "windows-1252"
+            ).decode(
+                await file.arrayBuffer()
+            );
+        }
+
+        addPrizes(text);
+
+    } catch (error) {
+
+        console.error(error);
+
+        $("prizeNotice").textContent =
+            "Não foi possível importar os prêmios.";
+
+    } finally {
+
+        event.target.value = "";
+    }
+}
+
+
+// =========================================
+// EDITAR QUANTIDADE DE UM PRÊMIO
+// =========================================
+
+function editPrize(prizeId) {
+
+    if (busy) return;
+
+    const prize = state.prizes.find(
+        item => item.id === prizeId
+    );
+
+    if (!prize) return;
+
+    const used = prizeUsed(prizeId);
+
+    const value = prompt(
+
+        `Prêmio: ${prize.name}\n` +
+
+        `Quantidade já sorteada: ${used}\n\n` +
+
+        "Informe a nova quantidade TOTAL:",
+
+        String(prize.quantity)
+    );
+
+    if (value === null) return;
+
+    const quantity = parsePrizeQuantity(value);
+
+    if (quantity === null) {
+
+        alert("Informe uma quantidade inteira positiva.");
+        return;
+    }
+
+    // Não permitir remover unidades já entregues.
+
+    if (quantity < used) {
+
+        alert(
+            `Esse prêmio já foi sorteado ${used} vez(es). ` +
+            "A quantidade total não pode ser menor " +
+            "que a quantidade sorteada."
+        );
+
+        return;
+    }
+
+    const nextPrizes = state.prizes.map(item =>
+
+        item.id === prizeId
+
+            ? { ...item, quantity }
+
+            : item
+    );
+
+    if (!commitState({
+        ...state,
+        prizes: nextPrizes
+    })) {
+
+        alert("Não foi possível salvar a alteração.");
+        return;
+    }
+
+    $("prizeNotice").textContent =
+        "Quantidade atualizada com sucesso.";
+
+    render();
+}
+
+
+// =========================================
+// EXCLUIR PRÊMIO
+// =========================================
+
+function deletePrize(prizeId) {
+
+    if (busy) return;
+
+    const prize = state.prizes.find(
+        item => item.id === prizeId
+    );
+
+    if (!prize) return;
+
+    // Preservar a integridade do histórico.
+
+    if (prizeUsed(prizeId) > 0) {
+
+        alert(
+            "Não é possível excluir um prêmio " +
+            "que já possui ganhadores."
+        );
+
+        return;
+    }
+
+    if (!confirm(
+        `Deseja excluir o prêmio "${prize.name}"?`
+    )) return;
+
+    const nextPrizes = state.prizes.filter(
+        item => item.id !== prizeId
+    );
+
+    if (!commitState({
+        ...state,
+        prizes: nextPrizes
+    })) {
+
+        alert("Não foi possível excluir o prêmio.");
+        return;
+    }
+
+    $("prizeNotice").textContent =
+        "Prêmio excluído com sucesso.";
+
+    render();
+}
+
+
+// =========================================
+// IDENTIFICAR PRÊMIO SELECIONADO
+// =========================================
+
+function getSelectedPrize() {
+
+    return state.prizes.find(
+        prize => prize.id === $("prizeSelect").value
+    );
+}
+
+
+// =========================================
+// VALIDAR SORTEIO INDIVIDUAL OU EM LOTE
+// =========================================
+
+function getDrawRequest() {
+
+    const prize = getSelectedPrize();
+
+    const field = $("drawQuantity");
+
+    const rawQuantity = field.value.trim();
+
+    const quantity = rawQuantity === ""
+
+        ? 1
+
+        : Number(rawQuantity);
+
+    const people = available();
+
+    if (
+        field.validity.badInput ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 1
+    ) {
+
+        return {
+            valid: false,
+            message: "Informe uma quantidade inteira positiva."
+        };
+    }
+
+    if (!people.length) {
+
+        return {
+            valid: false,
+            message: "Nenhum participante disponível."
+        };
+    }
+
+    if (!prize) {
+
+        return {
+            valid: false,
+            message: "Selecione um prêmio para sortear."
+        };
+    }
+
+    const stock = prizeRemaining(prize);
+
+    if (quantity > stock) {
+
+        return {
+            valid: false,
+
+            message:
+                `Estoque insuficiente: ${stock} unidade(s).`
+        };
+    }
+
+    if (quantity > people.length) {
+
+        return {
+            valid: false,
+
+            message:
+                `Somente ${people.length} participante(s) disponível(is).`
+        };
+    }
+
+    return {
+
+        valid: true,
+
+        prize,
+
+        quantity,
+
+        people,
+
+        message:
+
+            quantity === 1
+
+                ? "Sorteio individual."
+
+                : `${quantity} ganhadores em uma única rodada.`
+    };
+}
+
+
+// =========================================
+// ATUALIZAR CONTROLES DE SORTEIO
+// =========================================
+
+function renderPrizeControls() {
+
+    const request = getDrawRequest();
+
+    $("prizeSelect").disabled = busy;
+
+    $("drawQuantity").disabled = busy;
+
+    $("draw").disabled =
+        busy || !request.valid;
+
+    const selected = getSelectedPrize();
+
+    if (selected) {
+
+        $("drawQuantity").max = Math.max(
+            1,
+
+            Math.min(
+                prizeRemaining(selected),
+                available().length
+            )
+        );
+
+    } else {
+
+        $("drawQuantity").removeAttribute("max");
+    }
+
+    $("drawValidation").textContent =
+
+        busy
+
+            ? "Sorteio em andamento..."
+
+            : request.message;
+
+    $("drawValidation").classList.toggle(
+        "invalid",
+        !busy && !request.valid
+    );
+
+    if (busy) {
+
+        $("draw").textContent = "Sorteando...";
+
+    } else if (
+        state.prizes.length &&
+        totalPrizesRemaining() === 0
+    ) {
+
+        $("draw").textContent =
+            "Prêmios esgotados";
+
+    } else if (
+        !available().length &&
+        state.people.length
+    ) {
+
+        $("draw").textContent =
+            "Sorteio concluído";
+
+    } else if (
+        request.valid &&
+        request.quantity > 1
+    ) {
+
+        $("draw").textContent =
+
+            `Sortear ${request.quantity} participantes`;
+
+    } else {
+
+        $("draw").textContent =
+            "Sortear participante";
+    }
+}
+
+
+// =========================================
+// RENDERIZAR LISTA DE PRÊMIOS DISPONÍVEIS
+// =========================================
+
+function renderPrizeStock() {
+    
+
+    const container = $("prizeStock");
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    const prizes = state.prizes
+        .map(prize => ({
+            ...prize,
+            remaining: prizeRemaining(prize)
+        }))
+        .filter(prize => prize.remaining > 0)
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+    if (!prizes.length) {
+
+        container.appendChild(
+            emptyMessage("Nenhum prêmio disponível.")
+        );
+
+        return;
+    }
+
+    for (const prize of prizes) {
+
+        const row = document.createElement("div");
+        row.className = "prize-stock-row";
+
+        const name = document.createElement("span");
+        name.className = "prize-stock-name";
+        name.textContent = prize.name;
+
+        const quantity = document.createElement("span");
+        quantity.className = "prize-stock-quantity";
+        quantity.textContent = prize.remaining;
+
+        row.append(name, quantity);
+        container.appendChild(row);
+    }
+}
+
+// =========================================
+// ATUALIZAR SELEÇÃO DE PRÊMIOS
+// =========================================
+
+function renderPrizeSelect() {
+
+    const select = $("prizeSelect");
+
+    const previousValue = select.value;
+
+    select.replaceChildren();
+
+    const placeholder = document.createElement("option");
+
+    placeholder.value = "";
+
+    placeholder.textContent =
+        "Selecione um prêmio";
+
+    select.appendChild(placeholder);
+
+    for (const prize of state.prizes) {
+
+        const remaining = prizeRemaining(prize);
+
+        if (remaining <= 0) continue;
+
+        const option = document.createElement("option");
+
+        option.value = prize.id;
+
+        option.textContent =
+            `${prize.name} (${remaining} disponíveis)`;
+
+        select.appendChild(option);
+    }
+
+    // Preservar o prêmio selecionado se ainda houver saldo.
+
+    const exists = Array.from(select.options).some(
+        option => option.value === previousValue
+    );
+
+    select.value = exists
+
+        ? previousValue
+
+        : "";
+}
+
+
+// =========================================
+// RENDERIZAR GERENCIAMENTO ADMINISTRATIVO
+// =========================================
+
+function renderPrizeManagement() {
+
+    const container = $("prizeManageList");
+
+    const query = prizeKey(
+        $("prizeSearch").value
+    );
+
+    container.replaceChildren();
+
+    const filtered = state.prizes.filter(
+        prize => prizeKey(prize.name).includes(query)
+    );
+
+    if (!filtered.length) {
+
+        container.appendChild(
+            emptyMessage("Nenhum prêmio encontrado.")
+        );
+
+        return;
+    }
+
+    for (const prize of filtered) {
+
+        const used = prizeUsed(prize.id);
+
+        const remaining = prizeRemaining(prize);
+
+        const row = document.createElement("div");
+
+        row.className = "prize-manage-entry";
+
+        const name = document.createElement("strong");
+
+        name.textContent = prize.name;
+
+        const details = document.createElement("small");
+
+        details.textContent =
+
+            `Total: ${prize.quantity} • ` +
+
+            `Sorteados: ${used} • ` +
+
+            `Disponíveis: ${remaining}`;
+
+        const actions = document.createElement("div");
+
+        actions.className = "prize-manage-actions";
+
+        // BOTÃO EDITAR
+
+        const edit = document.createElement("button");
+
+        edit.className = "light";
+
+        edit.textContent = "Editar quantidade";
+
+        edit.disabled = busy;
+
+        edit.addEventListener(
+            "click",
+            () => editPrize(prize.id)
+        );
+
+        // BOTÃO EXCLUIR
+
+        const remove = document.createElement("button");
+
+        remove.className = "light danger";
+
+        remove.textContent = "Excluir";
+
+        remove.disabled = busy || used > 0;
+
+        remove.addEventListener(
+            "click",
+            () => deletePrize(prize.id)
+        );
+
+        actions.append(edit, remove);
+
+        row.append(name, details, actions);
+
+        container.appendChild(row);
+    }
+}
+
+
+// =========================================
+// ATUALIZAR TODA A INTERFACE DE PRÊMIOS
+// =========================================
+
+function renderPrizes() {
+
+    $("prizesRemaining").textContent =
+        totalPrizesRemaining();
+
+    $("addPrizes").disabled = busy;
+
+    $("importPrizes").disabled = busy;
+
+    $("prizeSource").disabled = busy;
+
+    $("prizeFile").disabled = busy;
+
+    renderPrizeStock();
+
+    renderPrizeSelect();
+
+    renderPrizeManagement();
+
+    renderPrizeControls();
+}
+
+
+// =========================================
+// REGISTRAR EVENTOS DOS PRÊMIOS
+// =========================================
+
+function registerPrizeEvents() {
+
+    $("addPrizes").addEventListener(
+        "click",
+        () => addPrizes($("prizeSource").value)
+    );
+
+    $("importPrizes").addEventListener(
+        "click",
+        () => $("prizeFile").click()
+    );
+
+    $("prizeFile").addEventListener(
+        "change",
+        importPrizeFile
+    );
+
+    $("prizeSearch").addEventListener(
+        "input",
+        renderPrizeManagement
+    );
+
+    $("prizeSelect").addEventListener(
+        "change",
+        renderPrizeControls
+    );
+
+    $("drawQuantity").addEventListener(
+        "input",
+        renderPrizeControls
+    );
+}
+
+
+// =========================================
+// IDENTIFICAR ANIMAÇÃO
+// =========================================
+
+function getCurrentAnimation() {
+
+    // Cada rodada avança uma animação,
+    // independentemente do número de ganhadores.
+
+    return state.rounds % 11;
+}
+
+
+// =========================================
+// EXIBIR PRÊMIO NO PALCO
+// =========================================
+
+function showPrize(name) {
+
+    const element = $("drawPrize");
+
+    element.textContent = name
+
+        ? "Prêmio: " + name
+
+        : "";
+
+    element.hidden = !name;
+}
+
+
+// =========================================
+// EXIBIR RESULTADOS DA RODADA
+// =========================================
+
+// =========================================
+// GERAR NOMES TEMPORÁRIOS SEM REPETIÇÃO
+// =========================================
+
+function sampleBatch(people, quantity, excluded = []) {
+
+    const ids = new Set(
+        excluded.map(person => person.id)
+    );
+
+    const pool = people.filter(
+        person => !ids.has(person.id)
+    );
+
+    const result = [];
+
+    for (
+        let i = 0;
+        i < quantity && pool.length;
+        i++
+    ) {
+
+        const index = random(pool.length);
+
+        result.push(pool[index]);
+
+        pool.splice(index, 1);
+    }
+
+    return result;
+}
+
+
+// =========================================
+// CONFIGURAR EXIBIÇÃO EM LOTE
+// =========================================
+
+function showBatch(
+    people,
+    confirmed,
+    mode,
+    focus = 0
+) {
+
+    $("winner").classList.add("batch-winners");
+
+    $("winner").style.removeProperty("font-size");
+
+    batchView = {
+        people,
+        confirmed,
+        mode,
+        focus
+    };
+
+    renderBatchPage();
+}
+
+
+// =========================================
+// EXIBIR CARTÕES RESPONSIVOS
+// =========================================
+
+function renderBatchPage() {
+
+    const element = $("winner");
+
+    if (
+        !batchView ||
+        !element.classList.contains("batch-winners")
+    ) return;
+
+    const {
+        people,
+        confirmed,
+        mode
+    } = batchView;
+
+    const stage = $("stage");
+
+    const width = stage.clientWidth;
+
+    const height = stage.clientHeight;
+
+    const total = people.length;
+
+
+    // QUANTIDADE DE COLUNAS
+
+    let columns =
+
+        width >= 1100 && total >= 10 ? 5 :
+
+        width >= 850 && total >= 10 ? 4 :
+
+        width >= 580 ? 3 :
+
+        width >= 340 ? 2 : 1;
+
+
+    // Quatro ganhadores ficam em duas linhas.
+
+    if (total === 4) {
+
+        columns = Math.min(columns, 2);
+    }
+
+
+    // ALTURA ADAPTÁVEL DOS CARTÕES
+
+    const cardHeight = Math.max(
+
+        60,
+
+        Math.min(
+            80,
+            Math.floor(height * 0.11)
+        )
+    );
+
+
+    // QUANTIDADE DE LINHAS DISPONÍVEIS
+
+    const rows = Math.max(
+
+        1,
+
+        Math.min(
+
+            4,
+
+            Math.floor(
+                (height * 0.55 - 110) /
+                (cardHeight + 8)
+            )
+        )
+    );
+
+    const capacity = columns * rows;
+
+    const pages = Math.max(
+        1,
+        Math.ceil(total / capacity)
+    );
+
+    const page = Math.min(
+
+        pages - 1,
+
+        Math.floor(
+            batchView.focus / capacity
+        )
+    );
+
+    const start = page * capacity;
+
+    const end = Math.min(
+        start + capacity,
+        total
+    );
+
+
+    // CONFIGURAR DIMENSÕES
+
+    element.style.setProperty(
+
+        "--batch-card-width",
+
+        "calc(" +
+        (100 / columns) +
+        "% - " +
+        (8 * (columns - 1) / columns) +
+        "px)"
+    );
+
+    element.style.setProperty(
+
+        "--batch-card-height",
+
+        cardHeight + "px"
+    );
+
+    element.replaceChildren();
+
+
+    // CRIAR CARTÕES
+
+    for (let i = start; i < end; i++) {
+
+        const person = people[i];
+
+        const card =
+            document.createElement("div");
+
+        card.className = "batch-winner-card";
+
+
+        // Destacar ganhadores confirmados.
+
+        if (
+            i < confirmed &&
+            mode !== "rolling"
+        ) {
+
+            card.classList.add(
+                "batch-confirmed"
+            );
+        }
+
+        const name =
+            document.createElement("strong");
+
+        name.textContent = person.name;
+
+        const registration =
+            document.createElement("small");
+
+        registration.textContent =
+
+            "Matrícula: " + person.id +
+
+            (
+                person.sector
+
+                    ? " • Setor: " + person.sector
+
+                    : ""
+            );
+
+        card.append(name, registration);
+
+        element.append(card);
+
+
+        // Reduzir nomes muito longos automaticamente.
+
+        let size = parseFloat(
+            getComputedStyle(name).fontSize
+        );
+
+        while (
+            card.scrollHeight > card.clientHeight &&
+            size > 10
+        ) {
+
+            size -= 0.5;
+
+            name.style.fontSize =
+                size + "px";
+        }
+    }
+
+
+    // PAGINAÇÃO SEM BARRA DE ROLAGEM
+
+    if (pages > 1) {
+
+        const pager =
+            document.createElement("div");
+
+        pager.className = "batch-pager";
+
+        const label =
+            document.createElement("span");
+
+        label.textContent =
+            (start + 1) + "–" + end + " de " + total;
+
+
+        if (mode === "result") {
+
+            const previous =
+                document.createElement("button");
+
+            previous.type = "button";
+
+            previous.textContent = "Anterior";
+
+            previous.disabled = page === 0;
+
+            previous.onclick = () => {
+
+                batchView.focus =
+                    (page - 1) * capacity;
+
+                renderBatchPage();
+            };
+
+
+            const next =
+                document.createElement("button");
+
+            next.type = "button";
+
+            next.textContent = "Próxima";
+
+            next.disabled = page === pages - 1;
+
+            next.onclick = () => {
+
+                batchView.focus =
+                    (page + 1) * capacity;
+
+                renderBatchPage();
+            };
+
+            pager.append(
+                previous,
+                label,
+                next
+            );
+
+        } else {
+
+            pager.append(label);
+        }
+
+        element.append(pager);
+    }
+
+    // CALCULAR ESPAÇO DISPONÍVEL PARA A ANIMAÇÃO
+
+    const stageRect =
+        stage.getBoundingClientRect();
+
+    const prizeRect =
+        $("drawPrize").getBoundingClientRect();
+
+    const freeHeight = Math.max(
+
+        0,
+
+        Math.floor(
+            stageRect.bottom -
+            prizeRect.bottom -
+            12
+        )
+    );
+
+    stage.style.setProperty(
+
+        "--batch-scene-height",
+
+        freeHeight + "px"
+    );
+}
+
+
+// =========================================
+// ADAPTAR AO TAMANHO DA TELA
+// =========================================
+
+window.addEventListener(
+    "resize",
+    renderBatchPage
+);
+
+
+// =========================================
+// REVELAR GANHADORES PROGRESSIVAMENTE
+// =========================================
+
+async function revealBatch(winners, candidates) {
+
+    if (reducedMotion()) return;
+
+    const revealDelay = 2000;
+
+    const rollDelay = 250;
+
+    for (let i = 1; i <= winners.length; i++) {
+
+        const revealed = winners.slice(0, i);
+
+        if (i === winners.length) {
+
+            showBatch(
+                revealed,
+                i,
+                "revealing",
+                i - 1
+            );
+
+            break;
+        }
+
+        const end = performance.now() + revealDelay;
+
+        do {
+
+            const remaining = sampleBatch(
+                candidates,
+                winners.length - i,
+                revealed
+            );
+
+            showBatch(
+                [...revealed, ...remaining],
+                i,
+                "revealing",
+                i - 1
+            );
+
+            const timeLeft =
+                end - performance.now();
+
+            if (timeLeft <= 0) break;
+
+            await sleep(
+                Math.min(rollDelay, timeLeft)
+            );
+
+        } while (performance.now() < end);
+    }
+}
+
+
+// =========================================
+// EXIBIR RESULTADOS DA RODADA
+// =========================================
+function showRound(winners) {
+
+    if (!winners.length) return;
+
+    const element = $("winner");
+
+    element.classList.remove("batch-winners");
+
+    showPrize(winners[0].prizeName || "");
+
+
+    // SORTEIO INDIVIDUAL
+
+    if (winners.length === 1) {
+
+        show(winners[0]);
+
+        return;
+    }
+
+
+    // SORTEIO EM LOTE
+
+    $("ticket").textContent =
+        winners.length + " GANHADORES";
+
+    showBatch(
+        winners,
+        winners.length,
+        "result"
+    );
+}
+
+
+// =========================================
+// FINALIZAR A RODADA
+// =========================================
+
+async function finishDraw(people, prize, candidates) {
+
+    const round = state.rounds + 1;
+
+    const time = new Date().toISOString();
+
+    const records = people.map(person => ({
+
+        id: person.id,
+
+        name: person.name,
+
+        sector: person.sector || "",
+
+        drawNumber: person.drawNumber,
+
+        prizeId: prize.id,
+
+        prizeName: prize.name,
+
+        round,
+
+        time
+    }));
+
+    // Salvar todos os ganhadores de uma vez.
+    // O estoque será reduzido pelo histórico.
+
+    const saved = commitState({
+
+        ...state,
+
+        rounds: round,
+
+        winners: [
+            ...state.winners,
+            ...records
+        ]
+    });
+
+    if (!saved) {
+
+        throw new Error(
+            "Não foi possível registrar os resultados."
+        );
+    }
+
+    $("drawQuantity").value = "";
+
+if (records.length > 1) {
+
+    await revealBatch(records, candidates);
+
+    await stopBatchPlayback();
+}
+
+    showRound(records);
+
+    $("status").textContent =
+
+        records.length === 1
+
+            ? "PARABÉNS, VOCÊ GANHOU!"
+
+            : "PARABÉNS AOS GANHADORES!";
+
+    $("hint").textContent =
+
+        available().length
+
+            ? "Mais uma conquista para celebrar."
+
+            : "Todos os participantes foram sorteados!";
+
+    $("announcement").textContent =
+
+        records.map(person =>
+
+            `${person.name}, matrícula ${person.id}, ` +
+
+            `prêmio ${person.prizeName}`
+
+        ).join(". ");
+
+    celebrate();
+}
+
+
+// =========================================
+// EXECUTAR SORTEIO E ANIMAÇÃO JUNTOS
+// =========================================
+
+// =========================================
+// ANIMAÇÃO CONTÍNUA COM TRANSIÇÃO SUAVE
+// =========================================
+
+function startBatchPlayback(animation, duration) {
+
+    const scene = $("agricultureScene");
+
+    const controller = new AbortController();
+
+    const playback = {
+
+        controller,
+
+        stopping: false,
+
+        error: null,
+
+        task: null
+    };
+
+    batchPlayback = playback;
+
+    batchAnimationSignal = controller.signal;
+
+
+    scene.classList.add(
+
+        "batch-scene-fade",
+
+        "batch-scene-hidden"
+    );
+
+
+    playback.task = (async () => {
+
+        await sleep(BATCH_FADE_MS);
+
+
+        while (
+
+            !playback.stopping &&
+
+            !reducedMotion()
+
+        ) {
+
+            let timer;
+
+            try {
+
+                // PREPARAR A CENA INVISÍVEL
+
+                const motion = animation();
+
+                scene.getBoundingClientRect();
+
+
+                // FADE-IN
+
+                scene.classList.remove(
+                    "batch-scene-hidden"
+                );
+
+
+                // FADE-OUT ANTES DO FIM DA ANIMAÇÃO
+
+                timer = setTimeout(() => {
+
+                    scene.classList.add(
+                        "batch-scene-hidden"
+                    );
+
+                }, Math.max(
+                    0,
+                    duration - BATCH_FADE_MS
+                ));
+
+
+                await motion;
+
+
+            } finally {
+
+                clearTimeout(timer);
+
+                scene.classList.add(
+                    "batch-scene-hidden"
+                );
+            }
+
+
+            // PEQUENA PAUSA ENTRE AS ANIMAÇÕES
+
+            if (!playback.stopping) {
+
+                await sleep(120);
+            }
+        }
+
+    })().catch(error => {
+
+        if (
+
+            !controller.signal.aborted ||
+
+            error !== controller.signal.reason
+
+        ) {
+
+            playback.error = error;
+        }
+    });
+}
+
+
+// =========================================
+// FINALIZAR ANIMAÇÃO SUAVEMENTE
+// =========================================
+
+async function stopBatchPlayback() {
+
+    const playback = batchPlayback;
+
+    if (!playback) return;
+
+    const scene = $("agricultureScene");
+
+    playback.stopping = true;
+
+
+    // DESAPARECER GRADUALMENTE
+
+    scene.classList.add(
+        "batch-scene-hidden"
+    );
+
+    await sleep(BATCH_FADE_MS);
+
+
+    // INTERROMPER SOMENTE APÓS FICAR INVISÍVEL
+
+    playback.controller.abort();
+
+    await playback.task;
+
+
+    batchAnimationSignal = null;
+
+    batchPlayback = null;
+
+
+    // LIMPAR CENÁRIO
+
+    hideVehicles();
+
+    setField("empty", true);
+
+    $("stage").classList.remove("working");
+
+    scene.classList.remove(
+
+        "batch-scene-fade",
+
+        "batch-scene-hidden"
+    );
+
+    if (playback.error) {
+
+        console.error(
+            "Erro na animação do lote:",
+            playback.error
+        );
+    }
 }
 
 
@@ -11317,36 +13204,88 @@ async function runTogether(
     duration
 ) {
 
-    const results = await Promise.allSettled([
-        animation(),
-        animateNames(
+    // SORTEIO EM LOTE
+
+    if (
+
+        activeDrawQuantity > 1 &&
+
+        !reducedMotion()
+
+    ) {
+
+        const visualDuration =
+
+            animation === growCane
+
+                ? GROW_DURATION
+
+                : duration;
+
+
+        startBatchPlayback(
+            animation,
+            visualDuration
+        );
+
+
+        await animateNames(
             people,
+            duration
+        );
+
+
+        if (batchPlayback?.error) {
+
+            throw batchPlayback.error;
+        }
+
+        return;
+    }
+
+
+    // SORTEIO INDIVIDUAL - FLUXO ORIGINAL
+
+    const results = await Promise.allSettled([
+
+        animation(),
+
+        animateNames(
+
+            people,
+
             reducedMotion()
+
                 ? DRAW_DURATION
+
                 : duration
         )
     ]);
 
+
     const failure = results.find(
-        r => r.status === "rejected"
+
+        result => result.status === "rejected"
     );
 
+
     if (failure) {
+
         throw failure.reason;
     }
 }
-
-
-// =========================================
-// REALIZAR SORTEIO
-// =========================================
 
 // =========================================
 // RESTAURAR TELA INICIAL
 // =========================================
 
 function idle() {
+
     resetScene();
+
+    $("winner").classList.remove("batch-winners");
+
+    showPrize("");
 
     $("status").textContent =
         "SORTEIO OFICIAL";
@@ -11359,32 +13298,90 @@ function idle() {
 
     $("hint").textContent =
         "Tudo pronto. Boa sorte a todos!";
+
     $("announcement").textContent = "";
 }
 
+
+// =========================================
+// SORTEAR PARTICIPANTES SEM REPETIÇÃO
+// =========================================
+
+function selectWinners(people, quantity) {
+
+    if (
+        !Number.isSafeInteger(quantity) ||
+        quantity < 1 ||
+        quantity > people.length
+    ) {
+
+        throw new Error(
+            "Quantidade de ganhadores inválida."
+        );
+    }
+
+    const pool = people.slice();
+
+    const winners = [];
+
+    for (let i = 0; i < quantity; i++) {
+
+        // Utilizar o algoritmo original do sistema.
+
+        const chosen = drawByNumber(pool);
+
+        if (!chosen) {
+
+            throw new Error(
+                "Não foi possível identificar um ganhador."
+            );
+        }
+
+        winners.push(chosen);
+
+        // Retirar o escolhido apenas da lista temporária
+        // para evitar repetições dentro do mesmo lote.
+
+        const index = pool.findIndex(
+            person => person.id === chosen.id
+        );
+
+        if (index < 0) {
+
+            throw new Error(
+                "Participante inválido na rodada."
+            );
+        }
+
+        pool.splice(index, 1);
+    }
+
+    return winners;
+}
+
+
+// =========================================
+// REALIZAR SORTEIO INDIVIDUAL OU EM LOTE
+// =========================================
 
 async function draw() {
 
     if (busy) return;
 
-    const people = available();
+    const request = getDrawRequest();
 
-    if (!people.length) return;
+    if (!request.valid) {
 
-    let chosen;
-
-    try {
-
-        chosen = drawByNumber(people);
-
-    } catch (error) {
-
-        console.error(error);
-
-        alert("Não foi possível iniciar o sorteio.");
+        renderPrizeControls();
 
         return;
     }
+
+    const {
+        prize,
+        quantity,
+        people
+    } = request;
 
     const animation = getCurrentAnimation();
 
@@ -11392,17 +13389,32 @@ async function draw() {
 
     busy = true;
 
-    render();
-
-    stage.classList.remove("celebrating");
-    stage.classList.add("drawing");
-
-    $("status").textContent = "SORTEANDO...";
-
-    $("hint").textContent =
-        "A próxima conquista pode ser sua.";
+    activeDrawQuantity = quantity;
 
     try {
+
+        render();
+
+        $("winner").classList.remove("batch-winners");
+
+        $("winner").textContent = "";
+
+        stage.classList.remove("celebrating");
+
+        stage.classList.add("drawing");
+
+        $("status").textContent = "SORTEANDO...";
+
+        showPrize(prize.name);
+
+        // Selecionar os ganhadores usando o algoritmo
+        // de números aleatórios já existente.
+
+        const chosen = selectWinners(
+            people,
+            quantity
+        );
+
 
         // =================================
         // 1ª ANIMAÇÃO: CRESCIMENTO DA CANA
@@ -11414,14 +13426,24 @@ async function draw() {
 
             stage.classList.add("drawing");
 
+        if (quantity > 1) {
+
+            await runTogether(
+                growCane,
+                people,
+                DRAW_DURATION + GROW_DURATION
+            );
+
+        } else {
+
             await animateNames(
                 people,
                 DRAW_DURATION
             );
 
-            finishDraw(chosen);
-
             await growCane();
+        }
+
 
         // =================================
         // 2ª ANIMAÇÃO: COLHEITA
@@ -11435,7 +13457,6 @@ async function draw() {
                 HARVEST_DURATION
             );
 
-            finishDraw(chosen);
 
         // =================================
         // 3ª ANIMAÇÃO: CARREGAMENTO
@@ -11446,10 +13467,15 @@ async function draw() {
             const duration =
 
                 800 +
+
                 TRUCK_ENTRY_DURATION +
+
                 TRUCK_LOADING_DURATION +
+
                 200 +
+
                 TRUCK_EXIT_DURATION +
+
                 700;
 
             await runTogether(
@@ -11458,7 +13484,6 @@ async function draw() {
                 duration
             );
 
-            finishDraw(chosen);
 
         // =================================
         // 4ª ANIMAÇÃO: BALANÇA E AMOSTRAGEM
@@ -11469,8 +13494,11 @@ async function draw() {
             const duration =
 
                 SCALE_ENTRY_DURATION +
+
                 SCALE_WEIGHT_DURATION +
+
                 SAMPLE_DURATION +
+
                 SCALE_EXIT_DURATION;
 
             await runTogether(
@@ -11479,10 +13507,9 @@ async function draw() {
                 duration
             );
 
-            finishDraw(chosen);
 
         // =================================
-        // 5ª ANIMAÇÃO: DESCARGA LATERAL - HILO
+        // 5ª ANIMAÇÃO: DESCARGA LATERAL
         // =================================
 
         } else if (animation === 4) {
@@ -11493,7 +13520,6 @@ async function draw() {
                 UNLOAD_DURATION
             );
 
-            finishDraw(chosen);
 
         // =================================
         // 6ª ANIMAÇÃO: EXTRAÇÃO DO CALDO
@@ -11507,10 +13533,9 @@ async function draw() {
                 EXTRACTION_DURATION
             );
 
-            finishDraw(chosen);
 
         // =================================
-        // 7ª ANIMAÇÃO: EVAPORAÇÃO E CONCENTRAÇÃO
+        // 7ª ANIMAÇÃO: EVAPORAÇÃO
         // =================================
 
         } else if (animation === 6) {
@@ -11521,10 +13546,9 @@ async function draw() {
                 EVAPORATION_DURATION
             );
 
-            finishDraw(chosen);
 
         // =================================
-        // 8ª ANIMAÇÃO: CRISTALIZAÇÃO E CENTRIFUGAÇÃO
+        // 8ª ANIMAÇÃO: CRISTALIZAÇÃO
         // =================================
 
         } else if (animation === 7) {
@@ -11535,80 +13559,103 @@ async function draw() {
                 CRYSTALLIZATION_DURATION
             );
 
-    finishDraw(chosen);
 
-// =================================
-// 9ª ANIMAÇÃO: SECAGEM E ENSACAMENTO
-// =================================
+        // =================================
+        // 9ª ANIMAÇÃO: SECAGEM E ENSACAMENTO
+        // =================================
 
+        } else if (animation === 8) {
 
-} else if (animation === 8) {
-
-    await runTogether(
-        dryAndBagSugar,
-        people,
-        DRYING_DURATION
-    );
-
-    finishDraw(chosen);
-
-// =================================
-// 10ª ANIMAÇÃO: FERMENTAÇÃO E DESTILAÇÃO
-// =================================
+            await runTogether(
+                dryAndBagSugar,
+                people,
+                DRYING_DURATION
+            );
 
 
-} else if (animation === 9) {
+        // =================================
+        // 10ª ANIMAÇÃO: FERMENTAÇÃO
+        // =================================
 
-    await runTogether(
-        fermentAndDistill,
-        people,
-        ETHANOL_DURATION
-    );
+        } else if (animation === 9) {
 
-    finishDraw(chosen);
-
-// =================================
-// 11ª ANIMAÇÃO: COGERAÇÃO DE ENERGIA
-// =================================
-
-} else if (animation === 10) {
-
-    await runTogether(
-        generateEnergy,
-        people,
-        COGENERATION_DURATION
-    );
-
-    finishDraw(chosen);
-}
+            await runTogether(
+                fermentAndDistill,
+                people,
+                ETHANOL_DURATION
+            );
 
 
+        // =================================
+        // 11ª ANIMAÇÃO: COGERAÇÃO
+        // =================================
 
-    } catch (error) {
+        } else if (animation === 10) {
 
-        console.error(
-            "Erro durante o sorteio:",
-            error
+            await runTogether(
+                generateEnergy,
+                people,
+                COGENERATION_DURATION
+            );
+        }
+
+
+        // =================================
+        // REGISTRAR RESULTADOS
+        // =================================
+
+        // Uma única gravação para todo o lote,
+        // somente após concluir a animação.
+
+        await finishDraw(chosen, prize, people);
+
+        } catch (error) {
+
+            await stopBatchPlayback();
+
+            console.error(
+                "Erro durante o sorteio:",
+                error
         );
 
         restoreScene();
 
         alert(
+
             "Ocorreu um erro durante o sorteio. " +
-            "O último resultado registrado foi preservado."
+
+            "Confira o histórico antes de tentar novamente."
         );
 
-    } finally {
+        } finally {
 
-        busy = false;
+            try {
 
-        stage.classList.remove(
-            "drawing",
-            "working"
-        );
+                await stopBatchPlayback();
 
-        render();
-    }
+            } catch (error) {
+
+                console.error(
+                    "Erro ao finalizar a animação:",
+                    error
+                );
+            }
+
+            busy = false;
+
+            activeDrawQuantity = 1;
+
+            stage.classList.remove(
+
+                "drawing",
+
+                "working",
+
+                "sorteio-em-andamento"
+            );
+
+            render();
+        }
 }
 
 
@@ -11616,33 +13663,44 @@ async function draw() {
 // RESTAURAR CENÁRIO SALVO
 // =========================================
 
-
 function restoreScene() {
 
     idle();
 
     if (!state.winners.length) return;
 
+    const lastWinner =
 
-    show(
-        state.winners[state.winners.length - 1]
+        state.winners[state.winners.length - 1];
+
+    // Recuperar todos os ganhadores da última rodada.
+
+    const lastRound = state.winners.filter(
+
+        person => person.round === lastWinner.round
     );
 
+    showRound(lastRound);
 
     $("status").textContent =
-        "ÚLTIMO GANHADOR";
 
+        lastRound.length === 1
 
-    $("hint").textContent = available().length
+            ? "ÚLTIMO GANHADOR"
 
-        ? "Pronto para o próximo sorteio."
+            : "ÚLTIMOS GANHADORES";
 
-        : "Todos os participantes foram sorteados!";
+    $("hint").textContent =
 
+        available().length
+
+            ? "Pronto para o próximo sorteio."
+
+            : "Todos os participantes foram sorteados!";
 
     const last =
-        (state.winners.length - 1) % 11;
 
+        (state.rounds - 1) % 11;
 
     setField(
 
@@ -11657,14 +13715,10 @@ function restoreScene() {
                 : "cut",
 
         true
-
     );
 
-
     celebrate();
-
 }
-
 
 
 // =========================================
@@ -11672,24 +13726,59 @@ function restoreScene() {
 // =========================================
 
 function resetDraw() {
-    if (
-        busy ||
-        !confirm(
-            "Deseja reiniciar o sorteio?\n\n" +
-            "Todos os ganhadores voltarão para a lista " +
-            "de participantes disponíveis."
-        )
-    ) return;
 
-    state.winners = [];
+    if (busy) return;
 
-    // Remove os números da rodada anterior
-    state.people.forEach(person => {
-        delete person.drawNumber;
+    if (!confirm(
+
+        "Deseja reiniciar o sorteio?\n\n" +
+
+        "Todos os ganhadores voltarão para a lista " +
+
+        "de participantes disponíveis.\n\n" +
+
+        "O estoque inicial de prêmios será restaurado " +
+
+        "e o histórico será apagado."
+
+    )) return;
+
+    const people = state.people.map(person => {
+
+        const copy = { ...person };
+
+        delete copy.drawNumber;
+
+        return copy;
     });
 
-    save();
+    const saved = commitState({
+
+        ...state,
+
+        people,
+
+        winners: [],
+
+        rounds: 0
+    });
+
+    if (!saved) {
+
+        alert("Não foi possível reiniciar o sorteio.");
+
+        return;
+    }
+
+    $("drawQuantity").value = "";
+
+    $("prizeSelect").value = "";
+
+    $("prizeNotice").textContent =
+        "Sorteio reiniciado. Estoque restaurado.";
+
     idle();
+
     render();
 }
 
@@ -11699,78 +13788,139 @@ function resetDraw() {
 // =========================================
 
 function clearData() {
-    if (
-        busy ||
-        !confirm(
-            "Deseja excluir todos os participantes " +
-            "e resultados?\n\n" +
-            "Essa operação não poderá ser desfeita."
-        )
-    ) {
+
+    if (busy) return;
+
+    if (!confirm(
+
+        "Deseja excluir todos os participantes, " +
+
+        "prêmios e resultados?\n\n" +
+
+        "Essa operação não poderá ser desfeita."
+
+    )) return;
+
+    const saved = commitState({
+
+        people: [],
+
+        winners: [],
+
+        prizes: [],
+
+        rounds: 0
+    });
+
+    if (!saved) {
+
+        alert("Não foi possível limpar os dados.");
+
         return;
     }
 
-    state.people = [];
-    state.winners = [];
-
     $("source").value = "";
+
     $("search").value = "";
+
     $("notice").textContent = "";
 
-    save();
+    $("prizeSource").value = "";
+
+    $("prizeSearch").value = "";
+
+    $("prizeNotice").textContent = "";
+
+    $("prizeSelect").value = "";
+
+    $("drawQuantity").value = "";
+
     idle();
+
     render();
 }
 
+
 // =========================================
-// EXPORTAR RESULTADOS
+// EXPORTAR RESULTADOS COM PRÊMIOS
 // =========================================
 
 function exportResults() {
+
     if (busy || !state.winners.length) return;
 
-    function safe(value) {
-        value = String(value);
+    // Evitar que valores importados sejam interpretados
+    // como fórmulas pelo Excel.
 
-        if (/^[\s]*[=+@-]/.test(value)) {
+    function safe(value) {
+
+        value = String(value ?? "");
+
+        if (/^\s*[=+@-]/.test(value)) {
+
             value = "'" + value;
         }
 
         return '"' +
+
             value.replaceAll('"', '""') +
+
             '"';
     }
 
-
     const header =
-        "\uFEFFOrdem;Matrícula;Nome completo;Número sorteado;Data e hora\r\n";
 
-const rows = state.winners.map((p, i) =>
+        "\uFEFFOrdem;" +
 
-    [
-        i + 1,
-        p.id,
-        p.name,
-        p.drawNumber ?? "",
-        new Date(p.time).toLocaleString("pt-BR")
-    ]
+        "Matrícula;" +
+
+        "Nome completo;" +
+
+        "Setor;" +
+
+        "Número sorteado;" +
+
+        "Prêmio;" +
+
+        "Rodada;" +
+
+        "Data e hora\r\n";
+
+    const rows = state.winners.map((person, index) =>
+
+        [
+            index + 1,
+
+            person.id,
+
+            person.name,
+
+            person.sector || "",
+
+            person.drawNumber ?? "",
+
+            person.prizeName || "Não registrado",
+
+            person.round ?? "",
+
+            new Date(person.time).toLocaleString("pt-BR")
+        ]
 
         .map(safe)
+
         .join(";")
-
-);
-
-
-    const url = URL.createObjectURL(
-        new Blob(
-            [
-                header + rows.join("\r\n")
-            ],
-            {
-                type: "text/csv;charset=utf-8"
-            }
-        )
     );
+
+    const blob = new Blob(
+
+        [header + rows.join("\r\n")],
+
+        {
+            type: "text/csv;charset=utf-8"
+        }
+    );
+
+    const url = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
 
@@ -11778,15 +13928,21 @@ const rows = state.winners.map((p, i) =>
 
     link.download =
         "ganhadores-usina-ester.csv";
+
     document.body.appendChild(link);
+
     link.click();
+
     link.remove();
 
     setTimeout(
+
         () => URL.revokeObjectURL(url),
+
         1000
     );
 }
+
 
 // =========================================
 // 14. MODO TELÃO
@@ -12177,6 +14333,8 @@ function initialize() {
     // REGISTRAR EVENTOS
 
     registerEvents();
+
+    registerPrizeEvents();
 
 
     // RESTAURAR CENÁRIO

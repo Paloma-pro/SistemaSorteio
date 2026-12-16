@@ -1473,3 +1473,1414 @@ body.presentation .history-panel {
     }
 
 }
+
+
+/* =========================================
+   31. GERENCIAMENTO DE PRÊMIOS
+========================================= */
+
+.stats {
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+}
+
+.bottom {
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+}
+
+/* SELEÇÃO DO PRÊMIO E QUANTIDADE */
+
+.prize-controls,
+.prize-stock-section {
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+}
+
+.prize-controls label {
+    display: block;
+    margin: 12px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--brand);
+}
+
+.prize-controls select,
+.prize-controls input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #FAFBFE;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+}
+
+.prize-controls select:focus,
+.prize-controls input:focus {
+    outline: 2px solid var(--brand-light);
+    outline-offset: 2px;
+}
+
+.prize-controls select:disabled,
+.prize-controls input:disabled {
+    opacity: .6;
+}
+
+#drawValidation {
+    margin: 10px 0 0;
+}
+
+#drawValidation.invalid {
+    color: #A52B2B;
+}
+
+
+/* ESTOQUE DISPONÍVEL */
+
+.prize-stock {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    max-height: none;
+    overflow: visible;
+}
+
+.prize-stock-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #F8F9FD;
+    min-height: 64px;
+}
+
+.prize-stock-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.prize-stock-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.prize-stock-label {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.prize-stock-quantity {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 10px;
+    background: #EDEFF8;
+    color: var(--brand);
+    font-size: 15px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.prize-stock-card.sold-out {
+    opacity: .5;
+}
+
+.prize-stock-card.sold-out .prize-stock-quantity {
+    background: #EFEFEF;
+    color: var(--muted);
+}
+
+
+/* GERENCIAMENTO ADMINISTRATIVO */
+
+.prize-manage-entry {
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.prize-manage-entry:last-child {
+    border-bottom: none;
+}
+
+.prize-manage-entry strong {
+    display: block;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.prize-manage-entry small {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.prize-manage-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.prize-manage-actions button {
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+
+/* PRÊMIO RECEBIDO NO HISTÓRICO */
+
+.entry .entry-prize {
+    color: var(--brand);
+    font-weight: 600;
+}
+
+
+/* PRÊMIO EXIBIDO NO PALCO */
+
+.draw-prize {
+    margin-top: 14px;
+    padding: 9px 20px;
+    border: 1px solid #E6C77D70;
+    border-radius: 9px;
+    background: #FFFFFF12;
+    color: var(--gold-light);
+    font-size: clamp(16px, 2vw, 24px);
+    font-weight: 700;
+    max-width: 90%;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   32. RESULTADOS EM LOTE
+========================================= */
+
+.winner.batch-winners,
+body.presentation .winner.batch-winners {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 8px;
+
+    width: 95%;
+    max-width: 95%;
+    min-height: 0;
+    max-height: 300px;
+
+    overflow-y: auto;
+
+    padding: 5px;
+
+    font-size: 14px;
+    text-align: left;
+    text-shadow: none;
+
+    place-items: stretch;
+}
+
+.batch-winner-card {
+    min-width: 0;
+    padding: 10px;
+    background: #FFFFFF14;
+    border: 1px solid #FFFFFF30;
+    border-radius: 9px;
+}
+
+.batch-winner-card strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.batch-winner-card small {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    font-weight: 400;
+    color: #DCE2FF;
+}
+
+
+/* MODO TELÃO */
+
+body.presentation .winner.batch-winners {
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    max-height: 43vh;
+}
+
+body.presentation .batch-winner-card {
+    padding: 12px;
+}
+
+body.presentation .batch-winner-card strong {
+    font-size: clamp(15px, 1.5vw, 24px);
+}
+
+body.presentation .batch-winner-card small {
+    font-size: clamp(11px, 1vw, 15px);
+}
+
+body.presentation .prize-stock {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    max-height: none;
+    overflow: visible;
+    gap: 8px;
+}
+
+body.presentation .prize-stock-card {
+    padding: 8px 10px;
+    min-height: 56px;
+}
+
+body.presentation .prize-stock-name {
+    font-size: 12px;
+}
+
+body.presentation .prize-stock-label {
+    font-size: 10px;
+}
+
+body.presentation .prize-stock-quantity {
+    min-width: 30px;
+    height: 30px;
+    font-size: 14px;
+    border-radius: 8px;
+}
+
+body.presentation .history {
+    max-height: 30vh;
+}
+
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1100px) {
+
+    .bottom {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+
+    .bottom {
+        grid-template-columns: 1fr;
+    }
+
+    .stats {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    body.presentation .winner.batch-winners {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 500px) {
+
+    .winner.batch-winners,
+    body.presentation .winner.batch-winners {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================
+   CONTROLES DO SORTEIO NO PALCO
+========================================= */
+
+.stage-draw-controls {
+    width: min(720px, 90%);
+    margin: 18px auto 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+    gap: 18px;
+    align-items: end;
+}
+
+.stage-draw-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.stage-draw-field label {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #F2E3A6;
+    letter-spacing: .3px;
+}
+
+.stage-draw-field select,
+.stage-draw-field input {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, .35);
+    background: rgba(255, 255, 255, .92);
+    color: #2C3776;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.stage-draw-field select:focus,
+.stage-draw-field input:focus {
+    outline: none;
+    border-color: #E6C77D;
+    box-shadow: 0 0 0 3px rgba(230, 199, 125, .18);
+}
+
+.stage-draw-validation {
+    min-height: 22px;
+    margin: 10px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: #F0D9A0;
+}
+
+.stage-draw-validation.invalid {
+    color: #FFB3B3;
+}
+
+/* LATERAL MAIS LIMPA */
+
+.history-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.history-panel .prize-controls,
+.history-panel .prize-stock-section,
+.history-panel .prize-stock {
+    display: none !important;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 900px) {
+    .stage-draw-controls {
+        grid-template-columns: 1fr;
+        width: min(420px, 92%);
+        gap: 12px;
+    }
+
+    .stage-draw-field label {
+        font-size: 13px;
+    }
+
+    .stage-draw-field select,
+    .stage-draw-field input {
+        min-height: 48px;
+        font-size: 15px;
+    }
+}
+
+body.presentation .stage-draw-controls {
+    width: min(760px, 88%);
+    margin-top: 16px;
+}
+
+body.presentation .stage-draw-field label {
+    font-size: 15px;
+}
+
+body.presentation .stage-draw-field select,
+body.presentation .stage-draw-field input {
+    min-height: 54px;
+    font-size: 18px;
+}
+
+/* =========================================
+   OCULTAR CAMPOS DURANTE O SORTEIO
+========================================= */
+
+#stage.sorteio-em-andamento #prizeSelect,
+#stage.sorteio-em-andamento #drawQuantity,
+#stage.sorteio-em-andamento #drawValidation,
+#stage.sorteio-em-andamento label {
+    visibility: hidden !important;
+    pointer-events: none;
+}
+
+
+/* =========================================
+   COR DO TEXTO DE VALIDAÇÃO
+========================================= */
+
+#stage #drawValidation {
+    color: #FFE4A6 !important;
+    font-weight: 500;
+}
+
+/* =========================================
+   SORTEIO EM LOTE RESPONSIVO
+========================================= */
+
+#stage:has(#winner.batch-winners) {
+
+    height: clamp(480px, 68vh, 800px);
+
+    min-height: 0;
+
+    padding: 16px 20px;
+
+    align-items: stretch;
+}
+
+#stage:has(#winner.batch-winners) .stage-content {
+
+    height: 100%;
+
+    min-height: 0;
+
+    justify-content: flex-start;
+
+    gap: 8px;
+
+    transform: none !important;
+}
+
+#stage:has(#winner.batch-winners) .ticket {
+
+    margin: 0;
+
+    min-height: 0;
+
+    font-size: clamp(16px, 1.5vw, 25px);
+}
+
+
+/* =========================================
+   CENTRALIZAÇÃO DOS CARTÕES
+========================================= */
+
+#stage #winner.batch-winners {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    justify-content: center;
+
+    align-items: stretch;
+
+    gap: 8px;
+
+    width: 100%;
+
+    max-width: 100%;
+
+    max-height: none;
+
+    min-height: 0;
+
+    overflow: visible;
+
+    padding: 0;
+
+    animation: none;
+
+    text-shadow: none;
+}
+
+
+/* =========================================
+   CARTÕES DOS PARTICIPANTES
+========================================= */
+
+#stage .batch-winner-card {
+
+    flex: 0 0 var(--batch-card-width);
+
+    height: var(--batch-card-height);
+
+    min-width: 0;
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: center;
+
+    text-align: center;
+
+    padding: 6px 8px;
+
+    background: #FFFFFF14;
+
+    border: 1px solid #FFFFFF30;
+}
+
+#stage .batch-winner-card strong {
+
+    font-size: clamp(13px, 1.15vw, 19px);
+
+    line-height: 1.12;
+
+    flex-shrink: 0;
+
+    overflow-wrap: anywhere;
+}
+
+#stage .batch-winner-card small {
+
+    font-size: clamp(10px, .8vw, 13px);
+
+    line-height: 1.1;
+
+    margin: 3px 0 0;
+
+    flex-shrink: 0;
+}
+
+
+/* =========================================
+   GANHADORES CONFIRMADOS
+========================================= */
+
+#stage .batch-winner-card.batch-confirmed {
+
+    background: #E6C77D18;
+
+    border-color: #E6C77D;
+}
+
+
+/* =========================================
+   PAGINAÇÃO
+========================================= */
+
+#stage .batch-pager {
+
+    flex: 0 0 100%;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 12px;
+
+    font-size: 12px;
+
+    color: #DCE2FF;
+}
+
+#stage .batch-pager button {
+
+    padding: 5px 10px;
+
+    font-size: 12px;
+
+    border: 1px solid #FFFFFF40;
+}
+
+
+/* =========================================
+   ORGANIZAÇÃO DOS CONTROLES
+========================================= */
+
+#stage:has(#winner.batch-winners) #drawPrize {
+
+    margin: 0;
+
+    padding: 6px 14px;
+
+    font-size: clamp(14px, 1.5vw, 21px);
+}
+
+#stage:has(#winner.batch-winners) .winner-divider {
+
+    margin: 0;
+}
+
+#stage:has(#winner.batch-winners) #draw {
+
+    margin: 0;
+
+    padding: 9px 22px;
+
+    font-size: 16px;
+}
+
+#stage:has(#winner.batch-winners) .stage-draw-controls {
+
+    margin: 0;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+}
+
+#stage:has(#winner.batch-winners) .stage-draw-field {
+
+    gap: 4px;
+}
+
+#stage:has(#winner.batch-winners) .stage-draw-field select,
+
+#stage:has(#winner.batch-winners) .stage-draw-field input {
+
+    min-height: 36px;
+
+    font-size: 14px;
+
+    padding: 0 6px;
+}
+
+#stage:has(#winner.batch-winners) #drawValidation {
+
+    margin: 0;
+
+    min-height: 0;
+}
+
+#stage:has(#winner.batch-winners) .celebration-message {
+
+    display: none;
+}
+
+
+/* =========================================
+   LIMPAR TELA DURANTE O SORTEIO EM LOTE
+========================================= */
+
+#stage.sorteio-em-andamento:has(#winner.batch-winners) #draw,
+
+#stage.sorteio-em-andamento:has(#winner.batch-winners) .stage-draw-controls,
+
+#stage.sorteio-em-andamento:has(#winner.batch-winners) #drawValidation,
+
+#stage.sorteio-em-andamento:has(#winner.batch-winners) .winner-divider {
+
+    display: none !important;
+}
+
+
+/* Reservar a parte inferior para as animações */
+
+#stage.sorteio-em-andamento:has(#winner.batch-winners) .agriculture-scene {
+
+    height: var(--batch-scene-height, 80%);
+
+    width: 100%;
+}
+
+
+/* =========================================
+   AJUSTE DE ALTURA NO MODO TELÃO
+========================================= */
+
+@media (min-width: 901px) {
+
+    body.presentation:has(#winner.batch-winners) {
+
+        height: 100dvh;
+
+        min-height: 0;
+
+        display: flex;
+
+        flex-direction: column;
+
+        overflow: hidden;
+    }
+
+    body.presentation:has(#winner.batch-winners) .header,
+
+    body.presentation:has(#winner.batch-winners) .stats {
+
+        flex: 0 0 auto;
+    }
+
+    body.presentation:has(#winner.batch-winners) main {
+
+        margin: 0;
+
+        flex: 1;
+
+        min-height: 0;
+
+        display: flex;
+
+        flex-direction: column;
+    }
+
+    body.presentation:has(#winner.batch-winners) .layout {
+
+        flex: 1;
+
+        min-height: 0;
+
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    body.presentation:has(#winner.batch-winners) #stage {
+
+        height: 100%;
+
+        min-height: 0;
+    }
+
+    body.presentation:has(#winner.batch-winners) .history-panel {
+
+        min-height: 0;
+    }
+}
+
+/* =========================================
+   HISTÓRICO OCUPANDO TODO O PAINEL
+========================================= */
+
+@media (min-width: 901px) {
+
+    body.presentation .history-panel {
+
+        display: flex;
+
+        flex-direction: column;
+
+        min-height: 0;
+
+        overflow: hidden;
+
+        contain: size;
+    }
+
+    body.presentation #history {
+
+        flex: 1 1 0;
+
+        min-height: 0;
+
+        max-height: none;
+
+        overflow-y: auto;
+    }
+
+    body.presentation .history-panel .panel-heading {
+
+        flex-shrink: 0;
+    }
+
+    body.presentation .history-panel .actions {
+
+        display: none;
+    }
+}
+
+/* =========================================
+   EXIBIÇÃO DO SETOR DOS PARTICIPANTES
+========================================= */
+
+#stage #ticket {
+
+    max-width: 100%;
+
+    text-align: center;
+
+    overflow-wrap: anywhere;
+}
+
+#stage .batch-winner-card small {
+
+    white-space: normal;
+
+    overflow-wrap: anywhere;
+}
+
+.entry .entry-sector {
+
+    color: var(--muted);
+
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   TAMANHO FIXO DO MODO TELÃO
+========================================= */
+
+@media (min-width: 901px) {
+
+    body.presentation {
+
+        height: 100dvh;
+
+        min-height: 0;
+
+        display: flex;
+
+        flex-direction: column;
+
+        overflow: hidden;
+    }
+
+    body.presentation .header,
+    body.presentation .stats {
+
+        flex: 0 0 auto;
+    }
+
+    body.presentation main {
+
+        margin: 0;
+
+        flex: 1;
+
+        min-height: 0;
+
+        display: flex;
+
+        flex-direction: column;
+    }
+
+    body.presentation .layout {
+
+        flex: 1;
+
+        min-height: 0;
+
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    body.presentation #stage {
+
+        height: 100%;
+
+        min-height: 0;
+    }
+
+    body.presentation .history-panel {
+
+        height: 100%;
+
+        min-height: 0;
+    }
+
+
+    /* FIXAR ESPAÇO DO NOME INDIVIDUAL */
+
+    body.presentation #winner:not(.batch-winners) {
+
+        width: 90%;
+
+        max-width: 90%;
+
+        height: clamp(100px, 20vh, 216px);
+
+        min-height: 0;
+
+        flex: 0 0 auto;
+
+        font-size: clamp(32px, 4.6vw, 88px);
+
+        line-height: 1.12;
+    }
+}
+
+
+/* =========================================
+   TRANSIÇÃO SUAVE DAS ANIMAÇÕES
+========================================= */
+
+#agricultureScene.batch-scene-fade {
+
+    opacity: 1;
+
+    transition: opacity 350ms ease-in-out;
+}
+
+#agricultureScene.batch-scene-hidden {
+
+    opacity: 0;
+}
+
+.agriculture-scene.no-transition #ground {
+
+    transition: none !important;
+}
+
+/* =========================================
+   NOVA ORGANIZAÇÃO DA ÁREA ADMINISTRATIVA
+========================================= */
+
+.bottom.admin-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1.08fr)
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+
+    gap: 22px;
+
+    align-items: stretch;
+}
+
+
+/* =========================================
+   CADASTROS EMPILHADOS
+========================================= */
+
+.admin-grid .admin-registration {
+
+    display: grid;
+
+    grid-template-rows: 1fr 1fr;
+
+    gap: 16px;
+
+    min-width: 0;
+}
+
+.admin-grid .admin-registration > .panel {
+
+    min-width: 0;
+
+    display: flex;
+
+    flex-direction: column;
+}
+
+.admin-grid .admin-registration textarea {
+
+    flex: 1 1 auto;
+
+    min-height: 115px;
+}
+
+.admin-grid .admin-registration .actions button {
+
+    padding: 10px 12px;
+
+    font-size: 13px;
+}
+
+.admin-grid .notice:empty {
+
+    display: none;
+}
+
+
+/* =========================================
+   LISTAS DE PARTICIPANTES E PRÊMIOS
+========================================= */
+
+.admin-grid .admin-list-panel {
+
+    display: flex;
+
+    flex-direction: column;
+
+    min-height: 0;
+
+    min-width: 0;
+}
+
+.admin-grid .admin-list-panel .list {
+
+    flex: 1 1 0;
+
+    min-height: 0;
+
+    max-height: none;
+
+    overflow-y: auto;
+
+    overflow-x: hidden;
+}
+
+.admin-grid .admin-list-panel h2,
+
+.admin-grid .admin-list-panel input,
+
+.admin-grid .admin-list-panel .actions {
+
+    flex-shrink: 0;
+}
+
+
+/* =========================================
+   IGUALAR ALTURA DAS COLUNAS
+========================================= */
+
+@media (min-width: 1101px) {
+
+    .admin-grid .admin-list-panel {
+
+        contain: size;
+    }
+}
+
+
+/* =========================================
+   RESPONSIVIDADE PARA TELAS INTERMEDIÁRIAS
+========================================= */
+
+@media (max-width: 1100px) {
+
+    .bottom.admin-grid {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-grid .admin-registration {
+
+        grid-column: 1 / -1;
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        grid-template-rows: auto;
+    }
+
+    .admin-grid .admin-list-panel {
+
+        height: 520px;
+    }
+}
+
+
+/* =========================================
+   RESPONSIVIDADE PARA TELAS MENORES
+========================================= */
+
+@media (max-width: 760px) {
+
+    .bottom.admin-grid,
+
+    .admin-grid .admin-registration {
+
+        grid-template-columns: 1fr;
+
+        grid-template-rows: auto;
+    }
+
+    .admin-grid .admin-list-panel {
+
+        height: 460px;
+    }
+}
+
+/* =========================================
+   PRÊMIOS E HISTÓRICO NO MODO TELÃO
+========================================= */
+
+
+/* ESTOQUE EXCLUSIVO DO MODO TELÃO */
+
+.screen-prize-panel {
+
+    display: none;
+}
+
+
+/* OCULTAR O INDICADOR NUMÉRICO DE PRÊMIOS */
+
+body.presentation .stat:has(#prizesRemaining) {
+
+    display: none;
+}
+
+
+/* MANTER APENAS TRÊS INDICADORES */
+
+body.presentation .stats {
+
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+
+/* ESTOQUE ABAIXO DOS GANHADORES */
+
+body.presentation .screen-prize-panel {
+
+    display: flex;
+
+    flex-direction: column;
+
+    flex: 0 0 auto;
+
+    min-height: 0;
+
+    margin-top: 12px;
+
+    padding-top: 14px;
+
+    border-top: 1px solid var(--line);
+}
+
+
+body.presentation .screen-prize-panel h2 {
+
+    flex-shrink: 0;
+
+    margin: 0 0 10px;
+
+    font-size: 16px;
+}
+
+
+/* ORGANIZAÇÃO DOS PRÊMIOS EM DUAS COLUNAS */
+
+body.presentation .screen-prize-stock {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    align-content: start;
+
+    gap: 7px;
+
+    min-height: 0;
+
+    max-height: min(32vh, 300px);
+
+    overflow-y: auto;
+
+    overflow-x: hidden;
+
+    padding-right: 3px;
+}
+
+
+/* CAIXINHAS INDIVIDUAIS DOS PRÊMIOS */
+
+body.presentation .screen-prize-stock .prize-stock-row {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    min-width: 0;
+
+    min-height: 42px;
+
+    gap: 7px;
+
+    padding: 7px 9px;
+
+    background: #F8F9FD;
+
+    border: 1px solid var(--line);
+
+    border-radius: 9px;
+}
+
+
+/* NOME DO PRÊMIO */
+
+body.presentation .screen-prize-stock .prize-stock-name {
+
+    flex: 1;
+
+    min-width: 0;
+
+    font-size: 12px;
+
+    line-height: 1.2;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* QUANTIDADE DISPONÍVEL */
+
+body.presentation .screen-prize-stock .prize-stock-quantity {
+
+    min-width: 26px;
+
+    height: 26px;
+
+    padding: 0 6px;
+
+    font-size: 14px;
+
+    border-radius: 7px;
+}
+
+
+/* UM ÚNICO PRÊMIO OCUPA TODA A LARGURA */
+
+body.presentation .screen-prize-stock > :only-child {
+
+    grid-column: 1 / -1;
+}
+
+
+/* MENSAGEM DE ESTOQUE ESGOTADO */
+
+body.presentation .screen-prize-stock .empty-message {
+
+    padding: 10px 0;
+}
+
+
+/* =========================================
+   HISTÓRICO ESTENDIDO ATÉ OS INDICADORES
+========================================= */
+
+@media (min-width: 901px) {
+
+    body.presentation main,
+
+    body.presentation:has(#winner.batch-winners) main {
+
+        display: grid;
+
+        grid-template-columns:
+            minmax(0, 3fr)
+            minmax(270px, 1fr);
+
+        grid-template-rows:
+            auto
+            minmax(0, 1fr);
+
+        gap: 15px 18px;
+
+        align-items: stretch;
+    }
+
+
+    body.presentation .layout {
+
+        display: contents;
+    }
+
+
+    /* INDICADORES ACIMA DO PALCO */
+
+    body.presentation .stats {
+
+        grid-column: 1;
+
+        grid-row: 1;
+
+        margin: 0;
+    }
+
+
+    /* PALCO PRINCIPAL */
+
+    body.presentation #stage {
+
+        grid-column: 1;
+
+        grid-row: 2;
+
+        min-height: 0;
+
+        height: 100%;
+    }
+
+
+    /* PAINEL LATERAL OCUPANDO TODA A ALTURA */
+
+    body.presentation .history-panel {
+
+        grid-column: 2;
+
+        grid-row: 1 / span 2;
+
+        display: flex;
+
+        flex-direction: column;
+
+        min-height: 0;
+
+        height: 100%;
+
+        overflow: hidden;
+    }
+
+
+    /* HISTÓRICO COM ALTURA AUTOMÁTICA */
+
+    body.presentation #history {
+
+        flex: 1 1 0;
+
+        min-height: 0;
+
+        max-height: none;
+
+        overflow-y: auto;
+    }
+}
+
+/* =========================================
+   AJUSTE DO HISTÓRICO NO MODO NORMAL
+========================================= */
+
+@media (min-width: 901px) {
+
+    body:not(.presentation) .history-panel {
+
+        display: flex;
+
+        flex-direction: column;
+
+        min-height: 0;
+
+        contain: size;
+    }
+
+
+    /* LISTA OCUPANDO TODO O ESPAÇO DISPONÍVEL */
+
+    body:not(.presentation) .history-panel #history {
+
+        flex: 1 1 0;
+
+        min-height: 0;
+
+        max-height: none;
+
+        overflow-y: auto;
+    }
+
+
+    /* MANTER CABEÇALHO E BOTÃO FIXOS */
+
+    body:not(.presentation) .history-panel .panel-heading,
+
+    body:not(.presentation) .history-panel .actions {
+
+        flex-shrink: 0;
+    }
+}
